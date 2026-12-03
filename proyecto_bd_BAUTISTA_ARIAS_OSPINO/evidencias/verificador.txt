@@ -1,0 +1,53 @@
+Pager usage is off.
+Null display is "-".
+ base_verificada 
+-----------------
+ clinex
+(1 row)
+
+SET
+DROP TABLE
+RESET
+SELECT 27
+ #  |     area     |                                   criterio                                    |    esperado     | encontrado | estado 
+----+--------------+-------------------------------------------------------------------------------+-----------------+------------+--------
+  1 | Estructura   | Esquemas app, staging, audit y reportes                                       | >= 4            |          4 | OK
+  2 | Estructura   | Tablas en el esquema app                                                      | >= 10           |         14 | OK
+  3 | Estructura   | Tablas de app sin llave primaria                                              | 0               |          0 | OK
+  4 | Estructura   | Relaciones (llaves foraneas) en app                                           | >= 12           |         14 | OK
+  5 | Estructura   | Relaciones N:M resueltas (llave primaria compuesta solo por llaves foraneas)  | >= 1            |          4 | OK
+  6 | Reglas       | Restricciones CHECK                                                           | >= 8            |         18 | OK
+  7 | Reglas       | Restricciones UNIQUE                                                          | >= 3            |         14 | OK
+  8 | Reglas       | Listas cerradas de valores (CHECK ... IN)                                     | >= 2            |          6 | OK
+  9 | Convencion   | Restricciones sin el prefijo pk_, fk_, uq_ o ck_                              | 0               |          0 | OK
+ 10 | Convencion   | Tablas o columnas con mayusculas o espacios en el nombre                      | 0               |          0 | OK
+ 11 | Convencion   | Tablas de app sin COMMENT                                                     | 0               |          0 | OK
+ 12 | Datos        | Tablas de app vacias                                                          | 0               |          0 | OK
+ 13 | Datos        | Filas en total en app                                                         | >= 500          |       2000 | OK
+ 14 | Datos        | Tablas con 100 filas o mas                                                    | >= 2            |          7 | OK
+ 15 | Informes     | Vistas en el esquema reportes                                                 | >= 5            |          7 | OK
+ 16 | Programacion | Funciones y procedimientos propios (app, reportes, audit)                     | >= 4            |          8 | OK
+ 17 | Programacion | Funciones o procedimientos escritos en PL/pgSQL                               | >= 2            |          7 | OK
+ 18 | Programacion | Disparadores (triggers) propios en app                                        | >= 2            |          7 | OK
+ 19 | Auditoria    | Tablas en el esquema audit                                                    | >= 1            |          1 | OK
+ 20 | Auditoria    | Filas registradas en audit                                                    | >= 1            |          1 | OK
+ 21 | Seguridad    | Roles de grupo (NOLOGIN) con privilegios en el proyecto                       | >= 3            |          4 | OK
+ 22 | Seguridad    | Rol de la aplicacion (LOGIN, sin superusuario) con privilegios en el proyecto | >= 1            |          1 | OK
+ 23 | Seguridad    | Tablas de app con privilegios otorgados a PUBLIC                              | 0               |          0 | OK
+ 24 | Rendimiento  | Indices adicionales (que no sean de llave primaria ni unica)                  | >= 4            |          9 | OK
+ 25 | Rendimiento  | Llaves foraneas sin indice que empiece por su columna                         | 0 (recomendado) |          0 | OK
+ 26 | Opcional     | Tablas particionadas                                                          | -               |          0 | INFO
+ 27 | Opcional     | Llaves foraneas con ON DELETE CASCADE (deben estar justificadas)              | -               |          4 | INFO
+(27 rows)
+
+ estado | criterios 
+--------+-----------
+ INFO   |         2
+ OK     |        25
+(2 rows)
+
+                      resultado                       
+------------------------------------------------------
+ RESULTADO: CUMPLE los requisitos minimos automaticos
+(1 row)
+

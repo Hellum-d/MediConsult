@@ -1,0 +1,24 @@
+PRUEBA DE RESPALDO Y RESTAURACION (PostgreSQL 18)
+
+Comando de respaldo:      pg_dump -U postgres -h localhost -Fc -d clinex -f respaldo/proyecto.backup
+Comando de restauración:  createdb -U postgres clinex_restaurada   (base nueva y vacía)
+                          pg_restore -U postgres -h localhost -d clinex_restaurada respaldo/proyecto.backup
+
+Conteo de filas (tabla|filas)   ORIGINAL (clinex)    vs    RESTAURADA (clinex_restaurada)
+audit.registro_auditoria         1        1   IGUAL
+cita                           320      320   IGUAL
+consulta                       238      238   IGUAL
+consulta_diagnostico           317      317   IGUAL
+consultorio                     15       15   IGUAL
+enfermedad                      40       40   IGUAL
+especialidad                    12       12   IGUAL
+factura                        238      238   IGUAL
+factura_detalle                297      297   IGUAL
+medicamento                     40       40   IGUAL
+medico                          30       30   IGUAL
+medico_especialidad             40       40   IGUAL
+paciente                       220      220   IGUAL
+prescripcion                   178      178   IGUAL
+servicio                        15       15   IGUAL
+
+RESULTADO: los conteos coinciden en todas las tablas.

@@ -1,0 +1,194 @@
+Pager usage is off.
+Null display is "-".
+--- C01 (INNER JOIN y filtro por fechas) ---
+Pregunta: ¿qué citas se completaron en marzo de 2026, con su paciente, médico y consultorio?
+ id_cita |     fecha_hora      |         paciente         |          medico           | consultorio 
+---------+---------------------+--------------------------+---------------------------+-------------
+     209 | 2026-03-01 10:00:00 | Sara Cuello Romero       | Carolina Peña Herrera     | C-305
+      77 | 2026-03-01 13:00:00 | Carolina Peña Cabrera    | Luisa Jiménez Vargas      | C-103
+     275 | 2026-03-01 13:00:00 | Natalia Palmera Guerrero | Lucía Medina Flórez       | C-201
+     143 | 2026-03-01 16:00:00 | Camila Salazar Zuleta    | Laura Gutiérrez Ortega    | C-204
+     144 | 2026-03-06 08:00:00 | Fernando Ortega Palmera  | Luis Moreno Palmera       | C-205
+      12 | 2026-03-06 11:00:00 | Esteban Cabrera Díaz     | Felipe Vargas Salazar     | C-303
+     276 | 2026-03-06 14:00:00 | Felipe Flórez Salazar    | Ricardo Flórez García     | C-202
+      78 | 2026-03-06 14:00:00 | Sebastián Barrios Acosta | Nicolás Romero Castro     | C-104
+     145 | 2026-03-11 09:00:00 | Sofía Torres Ortega      | Natalia Martínez Quintero | C-301
+      13 | 2026-03-11 12:00:00 | Diana Navarro Flórez     | Sara Torres Guerrero      | C-304
+(10 rows)
+
+--- C02 (LEFT JOIN) ---
+Pregunta: ¿qué medicamentos nunca se han recetado?
+ id_medicamento |           nombre           |    presentacion    | stock 
+----------------+----------------------------+--------------------+-------
+              2 | Ambroxol                   | Jarabe 15 mg/5 ml  |    85
+              6 | Azitromicina               | Tableta 500 mg     |   150
+             10 | Ciprofloxacino             | Tableta 500 mg     |   140
+             14 | Diclofenaco                | Tableta 50 mg      |   180
+             18 | Fluoxetina                 | Cápsula 20 mg      |    18
+             22 | Ibuprofeno                 | Tableta 400 mg     |   350
+             26 | Loratadina                 | Tableta 10 mg      |   260
+             30 | Metronidazol               | Tableta 500 mg     |   170
+             34 | Salbutamol                 | Inhalador 100 mcg  |    90
+             38 | Trimetoprim sulfametoxazol | Tableta 160/800 mg |   150
+(10 rows)
+
+--- C03 (GROUP BY con HAVING) ---
+Pregunta: ¿qué médicos tienen 9 o más citas completadas?
+ id_medico |         medico          | completadas 
+-----------+-------------------------+-------------
+         4 | Andrea Pacheco Ramírez  |          10
+        17 | Camilo Zuleta Arévalo   |          10
+        20 | Carolina Peña Herrera   |          10
+        15 | Daniel Cabrera Torres   |          10
+        30 | Daniela Díaz Romero     |          10
+        29 | David López Martínez    |          10
+         5 | Esteban Mejía Gutiérrez |          10
+        13 | Felipe Vargas Salazar   |          10
+         9 | Fernando Herrera Medina |          10
+        10 | Gabriela Arévalo Daza   |          10
+(10 rows)
+
+--- C04 (funciones de agregación) ---
+Pregunta: ¿cuántas facturas hay por estado y cuál es su valor total, promedio, mínimo y máximo?
+ estado  | facturas | valor_total | promedio  |  minimo  |  maximo   
+---------+----------+-------------+-----------+----------+-----------
+ ANULADA |       13 |  1128000.00 |  86769.23 | 65000.00 | 120000.00
+ EMITIDA |       22 |  2201000.00 | 100045.45 | 65000.00 | 165000.00
+ PAGADA  |      203 | 18601000.00 |  91630.54 | 65000.00 | 165000.00
+(3 rows)
+
+--- C05 (subconsulta escalar) ---
+Pregunta: ¿qué pacientes tienen más citas que el promedio de citas por paciente?
+ id_paciente |         paciente         | citas 
+-------------+--------------------------+-------
+           2 | Camila Salazar Zuleta    |     2
+           5 | Esteban Cabrera Díaz     |     2
+           6 | Natalia Palmera Guerrero |     2
+           8 | Luisa Acosta Cárdenas    |     2
+           9 | Fernando Ortega Palmera  |     2
+          12 | Diana Navarro Flórez     |     2
+          13 | Felipe Flórez Salazar    |     2
+          15 | Daniel Mejía Peña        |     2
+          16 | Sofía Torres Ortega      |     2
+          19 | Nicolás Ramírez Torres   |     2
+(10 rows)
+
+--- C06 (subconsulta correlacionada con EXISTS) ---
+Pregunta: ¿qué médicos han diagnosticado enfermedades de la categoría Respiratorio?
+ id_medico |         medico          
+-----------+-------------------------
+         4 | Andrea Pacheco Ramírez
+        17 | Camilo Zuleta Arévalo
+        20 | Carolina Peña Herrera
+        15 | Daniel Cabrera Torres
+        30 | Daniela Díaz Romero
+        29 | David López Martínez
+         5 | Esteban Mejía Gutiérrez
+        13 | Felipe Vargas Salazar
+         9 | Fernando Herrera Medina
+        10 | Gabriela Arévalo Daza
+(10 rows)
+
+--- C07 (UNION y filtro por cadena) ---
+Pregunta: ¿qué pacientes y médicos tienen un apellido que empieza por G?
+   tipo   |  nombres  |     apellidos      
+----------+-----------+--------------------
+ MEDICO   | Diana     | González Moreno
+ MEDICO   | Héctor    | Guerrero Maestre
+ MEDICO   | Laura     | Gutiérrez Ortega
+ PACIENTE | María     | García Pérez
+ PACIENTE | Valentina | González Rodríguez
+ PACIENTE | Jorge     | Guerrero Pacheco
+ PACIENTE | Lucía     | Gutiérrez Ramírez
+(7 rows)
+
+--- C08 (INTERSECT) ---
+Pregunta: ¿qué pacientes fueron atendidos tanto en el primer trimestre como en el segundo trimestre de 2026?
+ id_paciente 
+-------------
+          15
+          22
+          23
+          29
+          30
+          36
+          37
+          43
+          44
+          50
+(10 rows)
+
+--- C09 (EXCEPT) ---
+Pregunta: ¿qué pacientes tienen citas completadas pero ninguna factura pagada?
+ id_paciente 
+-------------
+           4
+          19
+          55
+          73
+         109
+         174
+         192
+         195
+         202
+         203
+(10 rows)
+
+--- C10 (filtro por cadena con ILIKE) ---
+Pregunta: ¿qué antibióticos del catálogo terminan en cilina o micina?
+ id_medicamento |    nombre    |  presentacion  |  precio  
+----------------+--------------+----------------+----------
+              4 | Amoxicilina  | Cápsula 500 mg |  9800.00
+              6 | Azitromicina | Tableta 500 mg | 15500.00
+(2 rows)
+
+--- C11 (función de ventana RANK) ---
+Pregunta: ¿cómo se clasifican los médicos por el valor facturado en sus citas (sin anuladas)?
+ id_medico |          medico           | facturado  | posicion 
+-----------+---------------------------+------------+----------
+        10 | Gabriela Arévalo Daza     | 1086000.00 |        1
+        16 | Sofía Cuello Mendoza      | 1086000.00 |        1
+         6 | Natalia Martínez Quintero | 1006000.00 |        3
+         8 | Luisa Jiménez Vargas      |  991000.00 |        4
+        18 | Paola Sánchez Rodríguez   |  990000.00 |        5
+        26 | Lucía Medina Flórez       |  976000.00 |        6
+        20 | Carolina Peña Herrera     |  973000.00 |        7
+         4 | Andrea Pacheco Ramírez    |  936000.00 |        8
+        30 | Daniela Díaz Romero       |  911000.00 |        9
+        24 | Sara Torres Guerrero      |  886000.00 |       10
+(10 rows)
+
+--- C12 (LEFT JOIN con agregación) ---
+Pregunta: ¿cuántos médicos tiene cada especialidad (incluidas las que no tienen ninguno)?
+     especialidad     | medicos 
+----------------------+---------
+ Cardiología          |       5
+ Gastroenterología    |       5
+ Ortopedia            |       5
+ Otorrinolaringología |       5
+ Dermatología         |       3
+ Ginecología          |       3
+ Neurología           |       3
+ Pediatría            |       3
+ Endocrinología       |       2
+ Medicina general     |       2
+ Oftalmología         |       2
+ Psiquiatría          |       2
+(12 rows)
+
+--- C13 (vista de reportes) ---
+Pregunta: ¿cuánto se facturó por mes y cuánto está pendiente de pago?
+    mes     | facturas | total_facturado | total_pagado | total_pendiente | total_anulado 
+------------+----------+-----------------+--------------+-----------------+---------------
+ 2026-01-01 |       24 |      1835000.00 |   1835000.00 |               - |     185000.00
+ 2026-02-01 |       20 |      1795000.00 |   1795000.00 |               - |     130000.00
+ 2026-03-01 |       28 |      2380000.00 |   2380000.00 |               - |      65000.00
+ 2026-04-01 |       24 |      2059000.00 |   2059000.00 |               - |     200000.00
+ 2026-05-01 |       24 |      2366000.00 |   2366000.00 |               - |      65000.00
+ 2026-06-01 |       24 |      1900000.00 |   1900000.00 |               - |     120000.00
+ 2026-07-01 |       24 |      2000000.00 |   2000000.00 |               - |     185000.00
+ 2026-08-01 |       24 |      2120000.00 |   2120000.00 |               - |      65000.00
+ 2026-09-01 |       24 |      2146000.00 |   2146000.00 |               - |     113000.00
+ 2026-10-01 |       22 |      2201000.00 |            - |      2201000.00 |             -
+(10 rows)
+

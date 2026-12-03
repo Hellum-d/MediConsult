@@ -1,0 +1,41 @@
+codigo,nombre,categoria
+I10,Hipertensión esencial (primaria),Cardiovascular
+E11,Diabetes mellitus tipo 2,Endocrino
+J00,Rinofaringitis aguda (resfriado común),Respiratorio
+J02,Faringitis aguda,Respiratorio
+J06,Infección aguda de vías respiratorias superiores,Respiratorio
+J18,Neumonía no especificada,Respiratorio
+J45,Asma,Respiratorio
+A09,Gastroenteritis y colitis infecciosa,Digestivo
+K29,Gastritis y duodenitis,Digestivo
+K21,Enfermedad por reflujo gastroesofágico,Digestivo
+N39,Infección de vías urinarias,Genitourinario
+M54,Dorsalgia (dolor de espalda),Musculoesquelético
+M25,Dolor articular,Musculoesquelético
+M79,Mialgia,Musculoesquelético
+G43,Migraña,Neurológico
+R51,Cefalea,Neurológico
+L20,Dermatitis atópica,Dermatológico
+L30,Dermatitis no especificada,Dermatológico
+B35,Dermatofitosis,Infeccioso
+B34,Infección viral no especificada,Infeccioso
+A90,Dengue clásico,Infeccioso
+E66,Obesidad,Endocrino
+E78,Hiperlipidemia,Endocrino
+E03,Hipotiroidismo,Endocrino
+D50,Anemia por deficiencia de hierro,Hematológico
+F41,Trastorno de ansiedad,Salud mental
+F32,Episodio depresivo,Salud mental
+H10,Conjuntivitis,Oftalmológico
+H66,Otitis media supurativa,Otorrinolaringología
+J30,Rinitis alérgica,Respiratorio
+I20,Angina de pecho,Cardiovascular
+I50,Insuficiencia cardíaca,Cardiovascular
+K80,Colelitiasis,Digestivo
+N20,Cálculo renal,Genitourinario
+O80,Parto único espontáneo,Obstetricia
+Z00,Examen médico general,Control
+Z23,Necesidad de inmunización,Control
+S93,Esguince de tobillo,Trauma
+S52,Fractura de antebrazo,Trauma
+T78,Reacción alérgica no especificada,Alergia

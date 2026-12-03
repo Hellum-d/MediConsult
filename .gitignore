@@ -33,3 +33,6 @@ desktop.ini
 *.tmp
 stitch_clinex_medical_ui_design/
 data/
+
+# Entrega del proyecto de base de datos: el LEEME y las evidencias son .txt y deben versionarse
+!proyecto_bd_BAUTISTA_ARIAS_OSPINO/**/*.txt
