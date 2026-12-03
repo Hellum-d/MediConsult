@@ -1,0 +1,108 @@
+Pager usage is off.
+Planes de ejecución EXPLAIN (ANALYZE, BUFFERS) antes y después de crear cada índice
+Base usada: copia de clinex con los datos de 03_datos.sql (pocas filas: las diferencias son pequeñas).
+
+################ Consulta 1: agenda de citas programadas desde una fecha ################
+SELECT id_cita, fecha_hora, motivo FROM app.cita WHERE estado = 'PROGRAMADA' AND fecha_hora >= TIMESTAMP '2026-11-15' ORDER BY fecha_hora;
+DROP INDEX
+DROP INDEX
+ANALYZE
+--- ANTES (sin idx_cita_estado_fecha ni idx_cita_fecha_hora) ---
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=8.81..8.82 rows=1 width=33) (actual time=0.100..0.101 rows=10.00 loops=1)
+   Sort Key: fecha_hora
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=4
+   ->  Seq Scan on cita  (cost=0.00..8.80 rows=1 width=33) (actual time=0.044..0.076 rows=10.00 loops=1)
+         Filter: ((fecha_hora >= '2026-11-15 00:00:00'::timestamp without time zone) AND ((estado)::text = 'PROGRAMADA'::text))
+         Rows Removed by Filter: 310
+         Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=61
+ Planning Time: 2.547 ms
+ Execution Time: 0.169 ms
+(12 rows)
+
+CREATE INDEX
+CREATE INDEX
+ANALYZE
+--- DESPUÉS (con idx_cita_estado_fecha) ---
+                                                           QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_cita_estado_fecha on cita  (cost=0.27..8.29 rows=1 width=33) (actual time=0.097..0.108 rows=10.00 loops=1)
+   Index Cond: (((estado)::text = 'PROGRAMADA'::text) AND (fecha_hora >= '2026-11-15 00:00:00'::timestamp without time zone))
+   Index Searches: 1
+   Buffers: shared hit=10 read=2
+ Planning:
+   Buffers: shared hit=25 read=2
+ Planning Time: 0.545 ms
+ Execution Time: 0.136 ms
+(8 rows)
+
+
+################ Consulta 2: facturas de un paciente ################
+SELECT id_factura, numero, fecha_emision, total, estado FROM app.factura WHERE id_paciente = 5;
+DROP INDEX
+ANALYZE
+--- ANTES (sin idx_factura_paciente) ---
+                                             QUERY PLAN                                              
+-----------------------------------------------------------------------------------------------------
+ Seq Scan on factura  (cost=0.00..7.97 rows=2 width=37) (actual time=0.040..0.081 rows=2.00 loops=1)
+   Filter: (id_paciente = 5)
+   Rows Removed by Filter: 236
+   Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=24
+ Planning Time: 0.407 ms
+ Execution Time: 0.107 ms
+(8 rows)
+
+CREATE INDEX
+ANALYZE
+--- DESPUÉS (con idx_factura_paciente) ---
+                                             QUERY PLAN                                              
+-----------------------------------------------------------------------------------------------------
+ Seq Scan on factura  (cost=0.00..7.97 rows=2 width=37) (actual time=0.027..0.050 rows=2.00 loops=1)
+   Filter: (id_paciente = 5)
+   Rows Removed by Filter: 236
+   Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=22 read=1
+ Planning Time: 0.293 ms
+ Execution Time: 0.066 ms
+(8 rows)
+
+
+################ Consulta 3: búsqueda de un paciente por apellidos ################
+SELECT id_paciente, nombres, apellidos FROM app.paciente WHERE apellidos = 'Romero Medina';
+DROP INDEX
+ANALYZE
+--- ANTES (sin idx_paciente_apellidos) ---
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Seq Scan on paciente  (cost=0.00..7.75 rows=6 width=26) (actual time=0.026..0.056 rows=6.00 loops=1)
+   Filter: ((apellidos)::text = 'Romero Medina'::text)
+   Rows Removed by Filter: 214
+   Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=13
+ Planning Time: 0.218 ms
+ Execution Time: 0.073 ms
+(8 rows)
+
+CREATE INDEX
+ANALYZE
+--- DESPUÉS (con idx_paciente_apellidos) ---
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Seq Scan on paciente  (cost=0.00..7.75 rows=6 width=26) (actual time=0.053..0.113 rows=6.00 loops=1)
+   Filter: ((apellidos)::text = 'Romero Medina'::text)
+   Rows Removed by Filter: 214
+   Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=15 read=1
+ Planning Time: 0.685 ms
+ Execution Time: 0.140 ms
+(8 rows)
+

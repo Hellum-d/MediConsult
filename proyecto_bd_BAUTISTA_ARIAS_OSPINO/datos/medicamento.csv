@@ -1,0 +1,41 @@
+nombre,presentacion,precio,stock,stock_minimo
+Acetaminofén,Tableta 500 mg,3500,400,50
+Ibuprofeno,Tableta 400 mg,4200,350,50
+Naproxeno,Tableta 250 mg,5200,200,40
+Diclofenaco,Tableta 50 mg,4800,180,40
+Amoxicilina,Cápsula 500 mg,9800,300,60
+Azitromicina,Tableta 500 mg,15500,150,30
+Cefalexina,Cápsula 500 mg,11200,160,30
+Ciprofloxacino,Tableta 500 mg,12800,140,30
+Metronidazol,Tableta 500 mg,6900,170,30
+Trimetoprim sulfametoxazol,Tableta 160/800 mg,7400,150,30
+Loratadina,Tableta 10 mg,3900,260,40
+Cetirizina,Tableta 10 mg,4300,240,40
+Salbutamol,Inhalador 100 mcg,18900,90,20
+Budesonida,Inhalador 200 mcg,42000,45,10
+Prednisolona,Tableta 5 mg,5600,120,25
+Omeprazol,Cápsula 20 mg,5200,320,50
+Esomeprazol,Tableta 40 mg,9800,110,25
+Metoclopramida,Tableta 10 mg,3600,130,25
+Losartán,Tableta 50 mg,6100,280,50
+Enalapril,Tableta 20 mg,4400,260,50
+Amlodipino,Tableta 5 mg,4900,250,50
+Hidroclorotiazida,Tableta 25 mg,3200,190,40
+Atorvastatina,Tableta 20 mg,8700,230,45
+Metformina,Tableta 850 mg,5400,300,60
+Glibenclamida,Tableta 5 mg,3800,15,30
+Insulina NPH,Frasco 10 ml,48500,12,15
+Levotiroxina,Tableta 100 mcg,9200,140,30
+Sertralina,Tableta 50 mg,13500,80,20
+Fluoxetina,Cápsula 20 mg,7800,18,20
+Diazepam,Tableta 10 mg,4600,60,15
+Ácido fólico,Tableta 1 mg,2100,350,50
+Sulfato ferroso,Tableta 300 mg,2900,270,50
+Vitamina C,Tableta 500 mg,2600,300,40
+Hidrocortisona,Crema 1 %,8400,95,20
+Clotrimazol,Crema 1 %,7600,100,20
+Ketorolaco,Tableta 10 mg,3300,210,40
+Dexametasona,Ampolla 4 mg,3100,10,20
+Suero oral,Sobre 27 g,2400,420,80
+Ambroxol,Jarabe 15 mg/5 ml,8900,85,20
+Dipirona,Ampolla 1 g,3000,140,30

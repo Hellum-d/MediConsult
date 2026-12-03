@@ -1,0 +1,119 @@
+PROYECTO DE AULA - BASES DE DATOS (SS463) - UNIVERSIDAD POPULAR DEL CESAR
+Docente: Roberto Enrique Quiroz Moscarella
+Proyecto: CLINEX - Sistema de gestión hospitalaria (citas, consultas, prescripciones y facturación)
+Motor: PostgreSQL 18
+
+=====================================================================
+1. INTEGRANTES Y RESPONSABILIDADES
+=====================================================================
+Santiago Bautista Vizcaino (líder)  - Estructura: 01_esquemas.sql, 02_tablas.sql, 00_instalar.sql,
+                                       respaldo, integración final y verificador.
+Alejandro Arias                     - Datos y consultas: 03_datos.sql, datos/*.csv, 03_validacion_datos.sql,
+                                       04_vistas.sql, 04_consultas.sql, 07_indices.sql.
+Lenin Ospino                        - Programación y seguridad: 05_programacion.sql, 06_seguridad.sql,
+                                       99_pruebas.sql y evidencias/pruebas_roles.txt.
+
+[COMPLETAR POR EL EQUIPO: ajustar esta sección a lo que realmente hizo cada integrante. Los
+apellidos de la carpeta y de este archivo deben coincidir con los de los integrantes.]
+
+=====================================================================
+2. USO DE HERRAMIENTAS DE INTELIGENCIA ARTIFICIAL (declaración)
+=====================================================================
+Herramienta: Claude (Anthropic), usado mediante Claude Code.
+Para qué: apoyo para pasar a PostgreSQL 18 el diseño de la base de datos que el equipo tenía en MySQL
+(scripts de la carpeta sql/) y para elaborar la documentación (este LEEME y el informe). La aplicación
+CLINEX ya existía y la desarrolló el equipo.
+[COMPLETAR POR EL EQUIPO: indicar qué revisó, modificó y comprendió cada integrante.]
+
+=====================================================================
+3. REQUISITOS
+=====================================================================
+- PostgreSQL 18 con psql en el PATH. Usuario con permisos para crear bases y roles (por ejemplo postgres).
+- Los scripts se ejecutan DESDE LA CARPETA sql/ (las rutas de los CSV son relativas: ../datos/).
+
+=====================================================================
+4. INSTALACIÓN (un solo comando sobre una base vacía)
+=====================================================================
+Paso 1. Crear la base vacía (una sola vez):
+
+    psql -U postgres -h localhost -c "CREATE DATABASE clinex ENCODING 'UTF8'"
+
+Paso 2. Instalar el proyecto completo:
+
+    cd sql
+    psql -U postgres -h localhost -d clinex -f 00_instalar.sql
+
+Opcional: definir la contraseña del rol de aplicación (si no se define, se usa un valor de EJEMPLO que debe
+cambiarse antes de usar ese rol):
+
+    psql -U postgres -h localhost -d clinex -v app_password='una_clave_segura' -f 00_instalar.sql
+
+La instalación es repetible: se puede ejecutar de nuevo sobre la misma base y deja el mismo resultado.
+Al terminar muestra el conteo de filas por tabla y las comprobaciones de coherencia (todas en OK).
+
+=====================================================================
+5. VERIFICACIÓN
+=====================================================================
+Verificador del docente (sin modificar), desde la carpeta sql/:
+
+    psql -U postgres -h localhost -d clinex -f verificar_proyecto.sql
+
+Resultado esperado: "RESULTADO: CUMPLE los requisitos minimos automaticos" (25 criterios OK y 2 INFO).
+La salida guardada está en evidencias/verificador.txt.
+
+Pruebas de programación, transacciones y roles (no cambian los datos):
+
+    psql -U postgres -h localhost -d clinex -f 99_pruebas.sql
+
+Los errores "permission denied" que aparecen en la PARTE 4 son el resultado esperado de las acciones
+NEGADAS a cada rol. La salida guardada está en evidencias/pruebas_roles.txt (23 de 23 pruebas en OK).
+
+=====================================================================
+6. RESPALDO Y RESTAURACIÓN
+=====================================================================
+Respaldo (ya generado en respaldo/proyecto.backup):
+
+    pg_dump -U postgres -h localhost -Fc -d clinex -f respaldo/proyecto.backup
+
+Restauración en una base nueva:
+
+    psql -U postgres -h localhost -c "CREATE DATABASE clinex_restaurada ENCODING 'UTF8'"
+    pg_restore -U postgres -h localhost -d clinex_restaurada respaldo/proyecto.backup
+
+El respaldo NO incluye los roles (pertenecen al servidor). En un servidor donde no existan, hay que
+instalar primero con 00_instalar.sql (que los crea) o crearlos antes de restaurar.
+La comparación de conteos entre la base original y la restaurada está en evidencias/restauracion.txt.
+
+=====================================================================
+7. CONTENIDO DE LA CARPETA
+=====================================================================
+sql/00_instalar.sql             ejecuta los demás scripts en orden
+sql/01_esquemas.sql             esquemas app, staging, audit y reportes
+sql/02_tablas.sql               14 tablas de app, tablas de staging y de auditoría, con restricciones
+sql/03_datos.sql                carga de datos (CSV -> staging -> validación -> app, y datos generados)
+sql/03_validacion_datos.sql     conteos y comprobaciones de coherencia posteriores a la carga
+sql/04_vistas.sql               7 vistas del esquema reportes
+sql/04_consultas.sql            catálogo de 13 consultas de negocio
+sql/05_programacion.sql         2 funciones, 4 funciones de trigger, 1 procedimiento y 4 triggers
+sql/06_seguridad.sql            auditoría (3 triggers), 4 roles de grupo, 1 rol de aplicación y privilegios
+sql/07_indices.sql              9 índices adicionales, justificados con consultas reales
+sql/99_pruebas.sql              pruebas de programación, transacciones (SAVEPOINT) y roles (SET ROLE)
+sql/verificar_proyecto.sql      verificador del docente, sin modificar
+datos/                          enfermedad.csv, medicamento.csv y servicio.csv (sin rutas absolutas)
+respaldo/proyecto.backup        copia generada con pg_dump
+evidencias/verificador.txt      salida del verificador
+evidencias/pruebas_roles.txt    salida de 99_pruebas.sql (incluye las pruebas con SET ROLE)
+evidencias/restauracion.txt     comando de restauración y comparación de conteos
+evidencias/consultas_resultados.txt  resultado del catálogo de consultas (para el informe)
+evidencias/explain_indices.txt  planes EXPLAIN (ANALYZE, BUFFERS) antes y después de crear índices
+
+informe_final.pdf               informe del proyecto en normas APA (portada, 20 páginas de cuerpo, referencias y anexo)
+
+=====================================================================
+8. NOTAS
+=====================================================================
+- Todos los datos son ficticios (nombres, documentos, correos con dominio .example y teléfonos inventados).
+- Las contraseñas no están escritas en los archivos: el rol de aplicación toma su clave de la variable de psql
+  app_password.
+- La fecha de corte de los datos es 2026-11-01: las citas anteriores ya ocurrieron y las posteriores están
+  programadas.

@@ -1,0 +1,255 @@
+Pager usage is off.
+Null display is "-".
+==================================================================
+PARTE 1: funciones, procedimiento, triggers y restricciones
+==================================================================
+SET
+DROP TABLE
+RESET
+CREATE TABLE
+CREATE FUNCTION
+INSERT 0 3
+INSERT 0 3
+INSERT 0 4
+INSERT 0 2
+INSERT 0 1
+INSERT 0 3
+INSERT 0 4
+SELECT 1
+SELECT 1
+INSERT 0 1
+INSERT 0 2
+UPDATE 23
+ #  |                                              prueba                                              |                  esperado                   |                                                              obtenido                                                              | estado 
+----+--------------------------------------------------------------------------------------------------+---------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------+--------
+  1 | T01 fn_edad: el cumpleaños aún no llegó                                                          | 35                                          | 35                                                                                                                                 | OK
+  2 | T02 fn_edad: el cumpleaños ya llegó                                                              | 36                                          | 36                                                                                                                                 | OK
+  3 | T03 fn_total_factura coincide con el total guardado                                              | true                                        | true                                                                                                                               | OK
+  4 | T04 trg_cita_estado: una cita COMPLETADA no se reabre (error esperado)                           | ERROR: %estado final%                       | ERROR: La cita 2 ya está en estado final (COMPLETADA) y no puede pasar a PROGRAMADA                                                | OK
+  5 | T05 trg_cita_estado: no se completa una cita futura (error esperado)                             | ERROR: %fecha es futura%                    | ERROR: No se puede completar la cita 321 porque su fecha es futura (2099-01-01 08:00:00)                                           | OK
+  6 | T06 trg_cita_estado: PROGRAMADA -> CANCELADA sí se permite                                       | CANCELADA                                   | CANCELADA                                                                                                                          | OK
+  7 | T07 trg_factura_bloquear: una factura PAGADA no se modifica (error esperado)                     | ERROR: %no se modifica%                     | ERROR: La factura 1 está PAGADA y no se modifica                                                                                   | OK
+  8 | T08 trg_factura_bloquear: una factura PAGADA no se elimina (error esperado)                      | ERROR: %No se puede eliminar%               | ERROR: No se puede eliminar la factura 1 en estado PAGADA                                                                          | OK
+  9 | T09 trg_detalle_total: agregar detalle recalcula el total de la factura EMITIDA                  | true                                        | true                                                                                                                               | OK
+ 10 | T10 trg_detalle_total: no se agrega detalle a una factura PAGADA (error esperado)                | ERROR: %no se modifica%                     | ERROR: La factura 1 está PAGADA y no se modifica                                                                                   | OK
+ 11 | T11 trg_prescripcion_stock: recetar 5 unidades descuenta 5 del stock                             | 5                                           | 5                                                                                                                                  | OK
+ 12 | T12 trg_prescripcion_stock: stock insuficiente se rechaza (error esperado)                       | ERROR: %Stock insuficiente%                 | ERROR: Stock insuficiente del medicamento 1 para entregar 999999 unidades                                                          | OK
+ 13 | T13 trg_paciente_auditar: un UPDATE deja un registro con valores antes y después                 | 1                                           | 1                                                                                                                                  | OK
+ 14 | T14 ck_medicamento_precio: un precio negativo se rechaza (error esperado)                        | ERROR: %ck_medicamento_precio%              | ERROR: new row for relation "medicamento" violates check constraint "ck_medicamento_precio"                                        | OK
+ 15 | T15 uq_paciente_documento: un documento repetido se rechaza (error esperado)                     | ERROR: %uq_paciente_documento%              | ERROR: duplicate key value violates unique constraint "uq_paciente_documento"                                                      | OK
+ 16 | T16 fk_cita_paciente (RESTRICT): no se borra un paciente con citas (error esperado)              | ERROR: %fk_cita_paciente%                   | ERROR: update or delete on table "paciente" violates RESTRICT setting of foreign key constraint "fk_cita_paciente" on table "cita" | OK
+ 17 | T17 pr_facturar_cita: factura una cita completada con la tarifa de consulta general              | 65000.00                                    | 65000.00                                                                                                                           | OK
+ 18 | T18 pr_facturar_cita: no factura dos veces la misma cita (error esperado)                        | ERROR: %ya fue facturada%                   | ERROR: La cita 324 ya fue facturada                                                                                                | OK
+ 19 | T19 pr_facturar_cita: no factura una cita no completada (error esperado)                         | ERROR: %Solo se facturan citas COMPLETADAS% | ERROR: Solo se facturan citas COMPLETADAS (la cita 325 está PROGRAMADA)                                                            | OK
+ 20 | T20 pr_facturar_cita: una cita inexistente se rechaza (error esperado)                           | ERROR: %no existe%                          | ERROR: La cita -1 no existe                                                                                                        | OK
+ 21 | T21 transacción fallida: se factura una cita y luego falla una cita inexistente (error esperado) | ERROR: %no existe%                          | ERROR: La cita -1 no existe                                                                                                        | OK
+ 22 | T22 la transacción fallida no dejó facturas a medias (diferencia de filas)                       | 0                                           | 0                                                                                                                                  | OK
+ 23 | T23 la transacción fallida no dejó la cita de ensayo (diferencia de filas)                       | 0                                           | 0                                                                                                                                  | OK
+(23 rows)
+
+ estado | pruebas 
+--------+---------
+ OK     |      23
+(1 row)
+
+==================================================================
+PARTE 2: transacción explícita con SAVEPOINT (BEGIN ... COMMIT)
+Se inserta un consultorio, se intenta un duplicado, se vuelve al SAVEPOINT
+y se confirma: queda UN solo consultorio de ensayo.
+==================================================================
+BEGIN
+INSERT 0 1
+SAVEPOINT
+psql:99_pruebas.sql:169: ERROR:  duplicate key value violates unique constraint "uq_consultorio_codigo"
+DETAIL:  Key (codigo)=(T-99) already exists.
+ROLLBACK
+ consultorios_t99_esperado_1 
+-----------------------------
+                           1
+(1 row)
+
+COMMIT
+DELETE 1
+ consultorios_t99_tras_limpieza_esperado_0 
+-------------------------------------------
+                                         0
+(1 row)
+
+==================================================================
+PARTE 3: matriz de privilegios (S=SELECT, I=INSERT, U=UPDATE, D=DELETE)
+==================================================================
+       rol       |               objeto               | permisos 
+-----------------+------------------------------------+----------
+ rol_app_clinex  | app.cita                           | SIU
+ rol_app_clinex  | app.consulta                       | SIU
+ rol_app_clinex  | app.consulta_diagnostico           | SIU
+ rol_app_clinex  | app.consultorio                    | S
+ rol_app_clinex  | app.enfermedad                     | S
+ rol_app_clinex  | app.especialidad                   | S
+ rol_app_clinex  | app.factura                        | SIU
+ rol_app_clinex  | app.factura_detalle                | SIU
+ rol_app_clinex  | app.medicamento                    | S
+ rol_app_clinex  | app.medico                         | S
+ rol_app_clinex  | app.medico_especialidad            | S
+ rol_app_clinex  | app.paciente                       | SIU
+ rol_app_clinex  | app.prescripcion                   | SIU
+ rol_app_clinex  | app.servicio                       | S
+ rol_app_clinex  | reportes.v_citas_medico_mes        | S
+ rol_app_clinex  | reportes.v_diagnosticos_frecuentes | S
+ rol_app_clinex  | reportes.v_ingresos_mes            | S
+ rol_app_clinex  | reportes.v_medicamentos_recetados  | S
+ rol_app_clinex  | reportes.v_ocupacion_consultorio   | S
+ rol_app_clinex  | reportes.v_stock_bajo              | S
+ rol_facturacion | app.cita                           | S
+ rol_facturacion | app.factura                        | SIU
+ rol_facturacion | app.factura_detalle                | SIU
+ rol_facturacion | app.paciente                       | S
+ rol_facturacion | app.servicio                       | S
+ rol_facturacion | reportes.v_ingresos_mes            | S
+ rol_gerencia    | audit.registro_auditoria           | S
+ rol_gerencia    | reportes.v_citas_medico_mes        | S
+ rol_gerencia    | reportes.v_diagnosticos_frecuentes | S
+ rol_gerencia    | reportes.v_ingresos_mes            | S
+ rol_gerencia    | reportes.v_medicamentos_recetados  | S
+ rol_gerencia    | reportes.v_ocupacion_consultorio   | S
+ rol_gerencia    | reportes.v_pacientes_frecuentes    | S
+ rol_gerencia    | reportes.v_stock_bajo              | S
+ rol_medico      | app.cita                           | SU
+ rol_medico      | app.consulta                       | SIU
+ rol_medico      | app.consulta_diagnostico           | SIU
+ rol_medico      | app.consultorio                    | S
+ rol_medico      | app.enfermedad                     | S
+ rol_medico      | app.especialidad                   | S
+ rol_medico      | app.medicamento                    | S
+ rol_medico      | app.medico                         | S
+ rol_medico      | app.medico_especialidad            | S
+ rol_medico      | app.paciente                       | S
+ rol_medico      | app.prescripcion                   | SIU
+ rol_medico      | reportes.v_diagnosticos_frecuentes | S
+ rol_medico      | reportes.v_medicamentos_recetados  | S
+ rol_medico      | reportes.v_stock_bajo              | S
+ rol_recepcion   | app.cita                           | SIU
+ rol_recepcion   | app.consultorio                    | S
+ rol_recepcion   | app.especialidad                   | S
+ rol_recepcion   | app.medico                         | S
+ rol_recepcion   | app.medico_especialidad            | S
+ rol_recepcion   | app.paciente                       | SIU
+ rol_recepcion   | reportes.v_citas_medico_mes        | S
+ rol_recepcion   | reportes.v_ocupacion_consultorio   | S
+(56 rows)
+
+       rol       | puede_facturar_cita 
+-----------------+---------------------
+ rol_app_clinex  | t
+ rol_facturacion | t
+ rol_gerencia    | f
+ rol_medico      | f
+ rol_recepcion   | f
+(5 rows)
+
+==================================================================
+PARTE 4: pruebas con SET ROLE. En cada rol: acciones PERMITIDAS y NEGADAS.
+Las líneas "ERROR: permission denied..." son el resultado esperado de lo NEGADO.
+==================================================================
+
+----- rol_recepcion -----
+SET
+PERMITIDO: SELECT sobre app.paciente (esperado: 220 filas)
+ pacientes 
+-----------
+       220
+(1 row)
+
+PERMITIDO: registrar un paciente (esperado: INSERT 0 1; se deshace)
+BEGIN
+INSERT 0 1
+ROLLBACK
+NEGADO: borrar pacientes (esperado: ERROR permission denied for table paciente)
+psql:99_pruebas.sql:218: ERROR:  permission denied for table paciente
+NEGADO: ver facturas (esperado: ERROR permission denied for table factura)
+psql:99_pruebas.sql:220: ERROR:  permission denied for table factura
+NEGADO: ver la auditoría (esperado: ERROR permission denied for schema audit)
+psql:99_pruebas.sql:222: ERROR:  permission denied for schema audit
+LINE 1: SELECT count(*) FROM audit.registro_auditoria;
+                             ^
+RESET
+
+----- rol_medico -----
+SET
+PERMITIDO: consultar el catálogo de enfermedades (esperado: 40)
+ enfermedades 
+--------------
+           40
+(1 row)
+
+PERMITIDO: recetar un medicamento; el trigger descuenta el stock (esperado: INSERT 0 1; se deshace)
+BEGIN
+INSERT 0 1
+ROLLBACK
+NEGADO: cambiar el precio de un medicamento (esperado: ERROR permission denied for table medicamento)
+psql:99_pruebas.sql:236: ERROR:  permission denied for table medicamento
+NEGADO: ver facturas (esperado: ERROR permission denied for table factura)
+psql:99_pruebas.sql:238: ERROR:  permission denied for table factura
+NEGADO: borrar una consulta (esperado: ERROR permission denied for table consulta)
+psql:99_pruebas.sql:240: ERROR:  permission denied for table consulta
+RESET
+
+----- rol_facturacion -----
+SET
+PERMITIDO: consultar facturas (esperado: 238)
+ facturas 
+----------
+      238
+(1 row)
+
+PERMITIDO: marcar una factura EMITIDA como PAGADA (esperado: UPDATE 1; se deshace)
+BEGIN
+UPDATE 1
+ROLLBACK
+NEGADO: registrar pacientes (esperado: ERROR permission denied for table paciente)
+psql:99_pruebas.sql:254: ERROR:  permission denied for table paciente
+NEGADO: ver consultas clínicas (esperado: ERROR permission denied for table consulta)
+psql:99_pruebas.sql:256: ERROR:  permission denied for table consulta
+RESET
+
+----- rol_gerencia -----
+SET
+PERMITIDO: consultar un informe (esperado: 12 meses o menos)
+ meses_con_facturas 
+--------------------
+                 10
+(1 row)
+
+PERMITIDO: consultar la auditoría (esperado: 1 o más)
+ hay_auditoria 
+---------------
+ t
+(1 row)
+
+NEGADO: leer tablas de datos (esperado: ERROR permission denied for schema/table)
+psql:99_pruebas.sql:267: ERROR:  permission denied for table paciente
+NEGADO: borrar la auditoría (esperado: ERROR permission denied for table registro_auditoria)
+psql:99_pruebas.sql:269: ERROR:  permission denied for table registro_auditoria
+RESET
+
+----- rol_app_clinex (rol de la aplicación) -----
+SET
+PERMITIDO: consultar pacientes a través de rol_recepcion (esperado: 220)
+ pacientes 
+-----------
+       220
+(1 row)
+
+NEGADO: crear tablas en app (esperado: ERROR permission denied for schema app)
+psql:99_pruebas.sql:278: ERROR:  permission denied for schema app
+LINE 1: CREATE TABLE app.tabla_no_permitida (x INTEGER);
+                     ^
+NEGADO: eliminar una tabla (esperado: ERROR must be owner of table paciente)
+psql:99_pruebas.sql:280: ERROR:  must be owner of table paciente
+NEGADO: ver la auditoría (esperado: ERROR permission denied for schema audit)
+psql:99_pruebas.sql:282: ERROR:  permission denied for schema audit
+LINE 1: SELECT count(*) FROM audit.registro_auditoria;
+                             ^
+RESET
+
+Fin de las pruebas.
