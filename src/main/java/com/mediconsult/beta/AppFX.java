@@ -119,7 +119,7 @@ public class AppFX extends Application {
     }
 
     /**
-     * Intenta conectar a MySQL. Si falla, muestra un diálogo con la causa
+     * Intenta conectar a PostgreSQL. Si falla, muestra un diálogo con la causa
      * y cómo configurar la conexión, en lugar de una excepción en consola.
      *
      * @return {@code true} si la conexión se estableció
@@ -133,13 +133,14 @@ public class AppFX extends Application {
             String detalle =
                     "Causa: " + causa.getMessage() + "\n\n"
                   + ConexionDB.descripcionConfiguracion() + "\n\n"
-                  + "Verifica que MySQL esté encendido y que hayas ejecutado DB.sql.\n"
-                  + "Si tu usuario o contraseña no son root / 1234, define las\n"
+                  + "Verifica que PostgreSQL 18 esté encendido, que la base clinex tenga\n"
+                  + "instalado el proyecto (00_instalar.sql) y que hayas ejecutado\n"
+                  + "db/clinica_app.sql.\n"
+                  + "Si la clave de rol_app_clinex no es la de ejemplo, define las\n"
                   + "variables de entorno y vuelve a abrir la aplicación:\n\n"
-                  + "  setx MYSQL_USER \"tu_usuario\"\n"
-                  + "  setx MYSQL_PASSWORD \"tu_contraseña\"\n\n"
-                  + "(Opcional: MYSQL_URL para otro host, puerto o base de datos.)";
-            System.err.println("[AppFX] No se pudo conectar a MySQL.\n" + detalle);
+                  + "  setx PG_PASSWORD \"la_clave\"\n\n"
+                  + "(Opcional: PG_URL para otro host, puerto o base; PG_USER para otro rol.)";
+            System.err.println("[AppFX] No se pudo conectar a PostgreSQL.\n" + detalle);
 
             TextArea texto = new TextArea(detalle);
             texto.setEditable(false);
@@ -147,7 +148,7 @@ public class AppFX extends Application {
 
             Alert alerta = new Alert(Alert.AlertType.ERROR);
             alerta.setTitle(TITULO);
-            alerta.setHeaderText("No se pudo conectar a la base de datos MySQL");
+            alerta.setHeaderText("No se pudo conectar a la base de datos PostgreSQL");
             alerta.getDialogPane().setContent(texto);
             alerta.showAndWait();
             return false;

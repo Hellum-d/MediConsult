@@ -12,8 +12,8 @@ import java.util.Optional;
 /**
  * Implementación JDBC de {@link IDiagnosticoDAO}.
  *
- * <p>El método {@code listarPorPaciente} ahora hace un JOIN real en MySQL
- * en lugar del cruce en memoria que hacía la versión CSV.</p>
+ * <p>Los diagnósticos están en {@code clinica.diagnostico} y apuntan a las citas
+ * del proyecto ({@code app.cita}).</p>
  *
  * @author MediConsult Team
  * @version 0.2 — migración JDBC
@@ -28,7 +28,7 @@ public class DiagnosticoDAOImpl implements IDiagnosticoDAO {
 
     @Override
     public void guardar(Diagnostico diagnostico) {
-        String sql = "INSERT INTO diagnostico (cita_id, sintomas, respuesta_ia) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO clinica.diagnostico (cita_id, sintomas, respuesta_ia) VALUES (?, ?, ?)";
         try {
             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setInt(1, diagnostico.getCitaId());
@@ -46,7 +46,7 @@ public class DiagnosticoDAOImpl implements IDiagnosticoDAO {
 
     @Override
     public void actualizar(Diagnostico diagnostico) {
-        String sql = "UPDATE diagnostico SET sintomas=?, respuesta_ia=?, diagnostico_final=?, tratamiento=? WHERE id=?";
+        String sql = "UPDATE clinica.diagnostico SET sintomas=?, respuesta_ia=?, diagnostico_final=?, tratamiento=? WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setString(1, diagnostico.getSintomas());
@@ -62,7 +62,7 @@ public class DiagnosticoDAOImpl implements IDiagnosticoDAO {
 
     @Override
     public Optional<Diagnostico> buscarPorId(int id) {
-        String sql = "SELECT id, cita_id, sintomas, respuesta_ia FROM diagnostico WHERE id=?";
+        String sql = "SELECT id, cita_id, sintomas, respuesta_ia FROM clinica.diagnostico WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, id);
@@ -76,7 +76,7 @@ public class DiagnosticoDAOImpl implements IDiagnosticoDAO {
 
     @Override
     public Optional<Diagnostico> buscarPorCita(int citaId) {
-        String sql = "SELECT id, cita_id, sintomas, respuesta_ia FROM diagnostico WHERE cita_id=? LIMIT 1";
+        String sql = "SELECT id, cita_id, sintomas, respuesta_ia FROM clinica.diagnostico WHERE cita_id=? LIMIT 1";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, citaId);
@@ -90,12 +90,12 @@ public class DiagnosticoDAOImpl implements IDiagnosticoDAO {
 
     @Override
     public List<Diagnostico> listarPorPaciente(int pacienteId) {
-        // JOIN real en MySQL — equivalente al cruce en memoria de la versión CSV
+        // Diagnósticos de la app unidos con las citas del proyecto (app.cita)
         String sql = "SELECT d.id, d.cita_id, d.sintomas, d.respuesta_ia " +
-                     "FROM diagnostico d " +
-                     "JOIN cita c ON d.cita_id = c.id " +
-                     "WHERE c.paciente_id = ? " +
-                     "ORDER BY c.fecha DESC";
+                     "FROM clinica.diagnostico d " +
+                     "JOIN app.cita c ON d.cita_id = c.id_cita " +
+                     "WHERE c.id_paciente = ? " +
+                     "ORDER BY c.fecha_hora DESC";
         List<Diagnostico> lista = new ArrayList<>();
         try {
             PreparedStatement ps = conn.prepareStatement(sql);

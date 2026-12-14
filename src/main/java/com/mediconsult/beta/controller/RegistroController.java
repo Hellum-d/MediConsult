@@ -25,6 +25,8 @@ public class RegistroController {
 
     @FXML private TextField        nombreField;
     @FXML private TextField        apellidoField;
+    @FXML private TextField        documentoField;
+    @FXML private ComboBox<String> sexoCombo;
     @FXML private TextField        edadField;
     @FXML private TextField        telefonoField;
     @FXML private TextField        correoField;
@@ -48,7 +50,14 @@ public class RegistroController {
     public void initialize() {
         tipoSangreCombo.getItems().addAll("", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-");
         tipoSangreCombo.setValue("");
+        sexoCombo.getItems().addAll("F", "M");
 
+        documentoField.textProperty().addListener((obs, o, n) -> {
+            String digits = n.replaceAll("[^0-9]", "");
+            if (digits.length() > 15) digits = digits.substring(0, 15);
+            if (!n.equals(digits)) documentoField.setText(digits);
+            clearError();
+        });
         edadField.textProperty().addListener((obs, o, n) -> {
             if (!n.matches("\\d*")) edadField.setText(n.replaceAll("[^\\d]", ""));
             clearError();
@@ -72,6 +81,8 @@ public class RegistroController {
     public void onRegistrar(ActionEvent event) {
         String nombre          = nombreField.getText().trim();
         String apellido        = apellidoField.getText().trim();
+        String documento       = documentoField.getText().trim();
+        String sexo            = sexoCombo.getValue();
         String edadStr         = edadField.getText().trim();
         String telefono        = telefonoField.getText().trim();
         String correo          = correoField.getText().trim();
@@ -83,6 +94,7 @@ public class RegistroController {
         String confirmPassword = confirmPasswordField.getText();
 
         if (nombre.isEmpty() || apellido.isEmpty() || edadStr.isEmpty()
+                || documento.isEmpty() || sexo == null
                 || username.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
             showError("Por favor complete todos los campos obligatorios marcados con *.");
             return;
@@ -116,7 +128,8 @@ public class RegistroController {
 
         try {
             Paciente paciente = pacienteService.registrarPaciente(
-                    nombre, apellido, edad, telefono, correo, direccion, tipoSangre, alergias);
+                    nombre, apellido, edad, documento, sexo,
+                    telefono, correo, direccion, tipoSangre, alergias);
             usuarioService.registrarUsuarioPaciente(username, password, paciente.getId());
 
             Alert ok = new Alert(Alert.AlertType.INFORMATION,

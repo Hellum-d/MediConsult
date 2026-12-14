@@ -16,7 +16,13 @@ public class Paciente extends Persona {
     private String tipoSangre;   // Ej: "O+", "A-", "AB+"
     private String alergias;     // Lista separada por comas: "Penicilina,Polvo"
 
-    // ── Constructor completo (usado por el DAO al leer de MySQL) ───────────
+    // Datos de identificación que exige la base del proyecto (app.paciente).
+    private String              tipoDocumento;    // CC, TI, CE, RC o PA (si es null se deduce de la edad)
+    private String              documento;        // número sin puntos
+    private String              sexo;             // F o M
+    private java.time.LocalDate fechaNacimiento;  // si es null se calcula a partir de la edad
+
+    // ── Constructor completo (usado por el DAO al leer de la base) ─────────
 
     public Paciente(int id, String nombre, String apellido,
                     String telefono, String direccion, String correo,
@@ -75,6 +81,18 @@ public class Paciente extends Persona {
 
     public String getAlergias()                    { return alergias; }
     public void   setAlergias(String alergias)     { this.alergias = alergias; }
+
+    public String getTipoDocumento()                       { return tipoDocumento; }
+    public void   setTipoDocumento(String tipoDocumento)   { this.tipoDocumento = tipoDocumento; }
+
+    public String getDocumento()                   { return documento; }
+    public void   setDocumento(String documento)   { this.documento = documento; }
+
+    public String getSexo()              { return sexo; }
+    public void   setSexo(String sexo)   { this.sexo = sexo; }
+
+    public java.time.LocalDate getFechaNacimiento()                           { return fechaNacimiento; }
+    public void                setFechaNacimiento(java.time.LocalDate fecha)  { this.fechaNacimiento = fecha; }
 
     @Override
     public String toString() {

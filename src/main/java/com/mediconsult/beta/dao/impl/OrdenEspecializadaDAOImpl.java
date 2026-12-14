@@ -15,37 +15,11 @@ public class OrdenEspecializadaDAOImpl implements IOrdenEspecializadaDAO {
 
     public OrdenEspecializadaDAOImpl() {
         this.conn = ConexionDB.getInstance().getConexion();
-        crearTablaIfNotExists();
-    }
-
-    private void crearTablaIfNotExists() {
-        // FK a consulta_especializada se omite aquí: esa tabla es auto-creada y puede no existir aún.
-        // La integridad se garantiza en la capa de servicio y en DB.sql (instalación limpia).
-        String sql =
-            "CREATE TABLE IF NOT EXISTS orden_especializada (" +
-            "  id                        INT AUTO_INCREMENT PRIMARY KEY," +
-            "  consulta_especializada_id INT         NOT NULL," +
-            "  paciente_id               INT         NOT NULL," +
-            "  medico_id                 INT         NOT NULL," +
-            "  tipo                      VARCHAR(30) NOT NULL," +
-            "  descripcion               TEXT        NOT NULL," +
-            "  observaciones             TEXT," +
-            "  estado                    VARCHAR(20) NOT NULL DEFAULT 'ACTIVA'," +
-            "  fecha_registro            TIMESTAMP   DEFAULT CURRENT_TIMESTAMP," +
-            "  FOREIGN KEY (paciente_id) REFERENCES paciente(id) ON DELETE CASCADE," +
-            "  FOREIGN KEY (medico_id)   REFERENCES medico(id)   ON DELETE CASCADE" +
-            ")";
-        try {
-            conn.createStatement().execute(sql);
-            System.out.println("[OrdenEspDAO] Tabla 'orden_especializada' verificada.");
-        } catch (SQLException e) {
-            System.err.println("[OrdenEspDAO] Error en migración: " + e.getMessage());
-        }
     }
 
     @Override
     public void guardar(OrdenEspecializada o) {
-        String sql = "INSERT INTO orden_especializada " +
+        String sql = "INSERT INTO clinica.orden_especializada " +
                      "(consulta_especializada_id, paciente_id, medico_id, " +
                      " tipo, descripcion, observaciones, estado) " +
                      "VALUES (?,?,?,?,?,?,?)";
@@ -98,7 +72,7 @@ public class OrdenEspecializadaDAOImpl implements IOrdenEspecializadaDAO {
 
     @Override
     public void eliminar(int id) {
-        String sql = "DELETE FROM orden_especializada WHERE id=?";
+        String sql = "DELETE FROM clinica.orden_especializada WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, id);
@@ -110,7 +84,7 @@ public class OrdenEspecializadaDAOImpl implements IOrdenEspecializadaDAO {
 
     private static final String BASE_SELECT =
         "SELECT id, consulta_especializada_id, paciente_id, medico_id, " +
-        "tipo, descripcion, observaciones, estado, fecha_registro FROM orden_especializada";
+        "tipo, descripcion, observaciones, estado, fecha_registro FROM clinica.orden_especializada";
 
     private OrdenEspecializada mapear(ResultSet rs) throws SQLException {
         OrdenEspecializada o = new OrdenEspecializada();

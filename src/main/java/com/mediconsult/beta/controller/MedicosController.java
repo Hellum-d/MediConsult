@@ -604,6 +604,46 @@ public class MedicosController {
 
         nombreApellidoRow.getChildren().addAll(nombreBox, apellidoBox);
 
+        // Fila Documento / Registro médico (los exige la base del proyecto)
+        HBox documentoRegistroRow = new HBox(16);
+        VBox documentoBox = new VBox(6);
+        HBox.setHgrow(documentoBox, Priority.ALWAYS);
+        HBox docLabelRow = new HBox(2);
+        Label lblDoc = new Label("Documento");
+        lblDoc.getStyleClass().add("form-label");
+        Label docStar = new Label("*");
+        docStar.getStyleClass().add("required-star");
+        docLabelRow.getChildren().addAll(lblDoc, docStar);
+        TextField documentoField = new TextField();
+        documentoField.setPromptText("Ej: 77123456");
+        documentoField.getStyleClass().add("form-field");
+        documentoField.setMaxWidth(Double.MAX_VALUE);
+        documentoField.textProperty().addListener((obs, oldVal, newVal) -> {
+            String soloDigitos = newVal.replaceAll("[^0-9]", "");
+            if (soloDigitos.length() > 15) soloDigitos = soloDigitos.substring(0, 15);
+            if (!newVal.equals(soloDigitos)) documentoField.setText(soloDigitos);
+        });
+        documentoBox.getChildren().addAll(docLabelRow, documentoField);
+
+        VBox registroBox = new VBox(6);
+        HBox.setHgrow(registroBox, Priority.ALWAYS);
+        HBox regLabelRow = new HBox(2);
+        Label lblReg = new Label("Registro médico");
+        lblReg.getStyleClass().add("form-label");
+        Label regStar = new Label("*");
+        regStar.getStyleClass().add("required-star");
+        regLabelRow.getChildren().addAll(lblReg, regStar);
+        TextField registroField = new TextField();
+        registroField.setPromptText("Ej: RM-45821");
+        registroField.getStyleClass().add("form-field");
+        registroField.setMaxWidth(Double.MAX_VALUE);
+        registroField.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal.length() > 15) registroField.setText(newVal.substring(0, 15));
+        });
+        registroBox.getChildren().addAll(regLabelRow, registroField);
+
+        documentoRegistroRow.getChildren().addAll(documentoBox, registroBox);
+
         // Campo Especialidad — visible y obligatorio solo para Médico Especialista
         VBox especialidadBox = new VBox(6);
         HBox espLabelRow = new HBox(2);
@@ -725,6 +765,7 @@ public class MedicosController {
         formBody.getChildren().addAll(
             seccion1Label,
             nombreApellidoRow,
+            documentoRegistroRow,
             especialidadBox,
             div1,
             seccion2Label,
@@ -777,10 +818,14 @@ public class MedicosController {
             String especialidad = especialidadField.getText().trim();
             String telefono    = telefonoField.getText().trim();
             String correo      = correoField.getText().trim();
+            String documento   = documentoField.getText().trim();
+            String registro    = registroField.getText().trim();
 
             // Limpiar errores previos
             nombreField.getStyleClass().remove("form-field-error");
             apellidoField.getStyleClass().remove("form-field-error");
+            documentoField.getStyleClass().remove("form-field-error");
+            registroField.getStyleClass().remove("form-field-error");
             especialidadField.getStyleClass().remove("form-field-error");
             errorLabel.setVisible(false);
             errorLabel.setManaged(false);
@@ -794,6 +839,14 @@ public class MedicosController {
             }
             if (apellido.isEmpty()) {
                 apellidoField.getStyleClass().add("form-field-error");
+                valido = false;
+            }
+            if (documento.length() < 5) {
+                documentoField.getStyleClass().add("form-field-error");
+                valido = false;
+            }
+            if (registro.isEmpty()) {
+                registroField.getStyleClass().add("form-field-error");
                 valido = false;
             }
             // Especialidad solo obligatoria para Médico Especialista
@@ -817,7 +870,7 @@ public class MedicosController {
             try {
                 // Registrar el médico con campos individuales
                 Medico medico = medicoService.registrarMedico(nombre, apellido, especialidad,
-                        telefono, correo);
+                        documento, registro, telefono, correo);
 
                 // Crear usuario automáticamente
                 String rolMedico = "Médico Especialista".equals(rolCombo.getValue())

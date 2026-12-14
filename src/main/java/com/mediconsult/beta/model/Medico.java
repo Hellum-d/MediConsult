@@ -38,6 +38,10 @@ public class Medico extends Persona {
      */
     private String estado;
 
+    // Datos que exige la base del proyecto (app.medico).
+    private String documento;        // documento de identidad
+    private String registroMedico;   // registro profesional (tarjeta)
+
     // ── Constructores ──────────────────────────────────────────────────────
 
     /**
@@ -95,6 +99,12 @@ public class Medico extends Persona {
 
     public boolean isDisponible()                       { return disponible; }
     public void    setDisponible(boolean disponible)    { this.disponible = disponible; }
+
+    public String getDocumento()                         { return documento; }
+    public void   setDocumento(String documento)         { this.documento = documento; }
+
+    public String getRegistroMedico()                        { return registroMedico; }
+    public void   setRegistroMedico(String registroMedico)   { this.registroMedico = registroMedico; }
 
     public String  getEstado()                          { return estado; }
 

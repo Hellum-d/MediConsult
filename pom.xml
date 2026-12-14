@@ -26,11 +26,11 @@
     </properties>
 
     <dependencies>
-        <!-- MySQL JDBC Driver — conexión a la BD -->
+        <!-- PostgreSQL JDBC Driver — conexión a la BD del proyecto (PostgreSQL 18) -->
         <dependency>
-            <groupId>com.mysql</groupId>
-            <artifactId>mysql-connector-j</artifactId>
-            <version>8.3.0</version>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.4</version>
         </dependency>
 
         <!-- ── JavaFX ─────────────────────────────────────────────────────── -->

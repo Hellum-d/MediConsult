@@ -21,37 +21,11 @@ public class HistoriaClinicaDAOImpl implements IHistoriaClinicaDAO {
 
     public HistoriaClinicaDAOImpl() {
         this.conn = ConexionDB.getInstance().getConexion();
-        crearTablaIfNotExists();
-    }
-
-    private void crearTablaIfNotExists() {
-        String sql =
-            "CREATE TABLE IF NOT EXISTS historia_clinica (" +
-            "  id             INT AUTO_INCREMENT PRIMARY KEY," +
-            "  cita_id        INT NOT NULL," +
-            "  paciente_id    INT NOT NULL," +
-            "  medico_id      INT NOT NULL," +
-            "  anamnesis      TEXT," +
-            "  examen_fisico  TEXT," +
-            "  diagnostico    TEXT," +
-            "  tratamiento    TEXT," +
-            "  observaciones  TEXT," +
-            "  fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
-            "  FOREIGN KEY (cita_id)     REFERENCES cita(id)     ON DELETE CASCADE," +
-            "  FOREIGN KEY (paciente_id) REFERENCES paciente(id) ON DELETE CASCADE," +
-            "  FOREIGN KEY (medico_id)   REFERENCES medico(id)   ON DELETE CASCADE" +
-            ")";
-        try {
-            conn.createStatement().execute(sql);
-            System.out.println("[HistoriaClinicaDAO] Tabla 'historia_clinica' verificada.");
-        } catch (SQLException e) {
-            System.err.println("[HistoriaClinicaDAO] Error en migración: " + e.getMessage());
-        }
     }
 
     @Override
     public void guardar(HistoriaClinica h) {
-        String sql = "INSERT INTO historia_clinica " +
+        String sql = "INSERT INTO clinica.historia_clinica " +
                      "(cita_id, paciente_id, medico_id, anamnesis, examen_fisico, " +
                      " diagnostico, tratamiento, observaciones) " +
                      "VALUES (?,?,?,?,?,?,?,?)";
@@ -75,7 +49,7 @@ public class HistoriaClinicaDAOImpl implements IHistoriaClinicaDAO {
 
     @Override
     public void actualizar(HistoriaClinica h) {
-        String sql = "UPDATE historia_clinica SET anamnesis=?, examen_fisico=?, " +
+        String sql = "UPDATE clinica.historia_clinica SET anamnesis=?, examen_fisico=?, " +
                      "diagnostico=?, tratamiento=?, observaciones=? WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
@@ -137,7 +111,7 @@ public class HistoriaClinicaDAOImpl implements IHistoriaClinicaDAO {
 
     private static final String BASE_SELECT =
         "SELECT id, cita_id, paciente_id, medico_id, anamnesis, examen_fisico, " +
-        "diagnostico, tratamiento, observaciones, fecha_registro FROM historia_clinica";
+        "diagnostico, tratamiento, observaciones, fecha_registro FROM clinica.historia_clinica";
 
     private HistoriaClinica mapear(ResultSet rs) throws SQLException {
         Timestamp ts = rs.getTimestamp("fecha_registro");

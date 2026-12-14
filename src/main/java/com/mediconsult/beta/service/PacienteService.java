@@ -71,13 +71,36 @@ public class PacienteService {
     public Paciente registrarPaciente(String nombre, String apellido, int edad,
                                       String telefono, String correo, String direccion,
                                       String tipoSangre, String alergias) {
+        return registrarPaciente(nombre, apellido, edad, null, null,
+                                 telefono, correo, direccion, tipoSangre, alergias);
+    }
+
+    /**
+     * Registra un paciente con los datos de identificación que exige la base del
+     * proyecto (documento y sexo). El tipo de documento se deduce de la edad
+     * (TI para menores de 18, CC para adultos) y la fecha de nacimiento se
+     * calcula a partir de la edad.
+     *
+     * @param documento número de documento, solo dígitos; obligatorio
+     * @param sexo      "F" o "M"; obligatorio
+     */
+    public Paciente registrarPaciente(String nombre, String apellido, int edad,
+                                      String documento, String sexo,
+                                      String telefono, String correo, String direccion,
+                                      String tipoSangre, String alergias) {
         validar(nombre != null && !nombre.trim().isEmpty(), "El nombre no puede estar vacío.");
         validar(apellido != null && !apellido.trim().isEmpty(), "El apellido no puede estar vacío.");
         validar(edad > 0 && edad <= 120, "La edad debe estar entre 1 y 120 años.");
+        validar(documento != null && documento.trim().matches("\\d{5,15}"),
+                "El documento es obligatorio: solo dígitos, entre 5 y 15.");
+        validar(sexo != null && (sexo.equals("F") || sexo.equals("M")),
+                "Seleccione el sexo (F o M).");
 
         Paciente paciente = new Paciente(0, nombre.trim(), apellido.trim(),
                 nvl(telefono), nvl(direccion), nvl(correo),
                 edad, "", nvl(tipoSangre), nvl(alergias));
+        paciente.setDocumento(documento.trim());
+        paciente.setSexo(sexo);
         pacienteDAO.guardar(paciente);
         return paciente;
     }
