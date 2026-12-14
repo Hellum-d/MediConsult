@@ -5,31 +5,37 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 /**
- * Singleton que gestiona la conexión JDBC a MySQL para Clinex.
+ * Singleton que gestiona la conexión JDBC a PostgreSQL para Clinex.
  *
  * <p>Solo existe una conexión activa en toda la aplicación.
  * Todos los DAOs la obtienen a través de {@link #getConexion()}.</p>
  *
+ * <p>La aplicación usa la base del proyecto de aula (esquema {@code app}) y sus
+ * propias tablas en el esquema {@code clinica} (ver {@code db/clinica_app.sql}).
+ * Se conecta con {@code rol_app_clinex}, el rol de aplicación del proyecto:
+ * nunca con el administrador.</p>
+ *
  * <p><strong>Configuración:</strong> los datos de conexión se leen de
  * variables de entorno; si no están definidas se usan los valores por defecto.</p>
  * <ul>
- *   <li>{@code MYSQL_URL}      — por defecto {@code jdbc:mysql://localhost:3306/clinex?...}</li>
- *   <li>{@code MYSQL_USER}     — por defecto {@code root}</li>
- *   <li>{@code MYSQL_PASSWORD} — por defecto {@code 1234}</li>
+ *   <li>{@code PG_URL}      — por defecto {@code jdbc:postgresql://localhost:5432/clinex}</li>
+ *   <li>{@code PG_USER}     — por defecto {@code rol_app_clinex}</li>
+ *   <li>{@code PG_PASSWORD} — por defecto la clave de ejemplo del proyecto
+ *       ({@code EJEMPLO_cambiar_esta_clave}), la misma que deja {@code 06_seguridad.sql}
+ *       si no se le pasa {@code -v app_password=...}</li>
  * </ul>
  *
  * @author MediConsult Team
- * @version 0.3 — configuración por variables de entorno
+ * @version 0.4 — PostgreSQL con la base del proyecto
  */
 public class ConexionDB {
 
     // ── Configuración de conexión ──────────────────────────────────────────
-    private static final String URL_POR_DEFECTO =
-            "jdbc:mysql://localhost:3306/clinex?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
+    private static final String URL_POR_DEFECTO = "jdbc:postgresql://localhost:5432/clinex";
 
-    private static final String URL      = leerVariable("MYSQL_URL",      URL_POR_DEFECTO);
-    private static final String USER     = leerVariable("MYSQL_USER",     "root");
-    private static final String PASSWORD = leerVariable("MYSQL_PASSWORD", "1234");
+    private static final String URL      = leerVariable("PG_URL",      URL_POR_DEFECTO);
+    private static final String USER     = leerVariable("PG_USER",     "rol_app_clinex");
+    private static final String PASSWORD = leerVariable("PG_PASSWORD", "EJEMPLO_cambiar_esta_clave");
 
     // ── Instancia única ────────────────────────────────────────────────────
     private static ConexionDB instancia;
@@ -39,9 +45,9 @@ public class ConexionDB {
     private ConexionDB() {
         try {
             this.conexion = DriverManager.getConnection(URL, USER, PASSWORD);
-            System.out.println("[ConexionDB] Conexión a MySQL establecida correctamente.");
+            System.out.println("[ConexionDB] Conexión a PostgreSQL establecida correctamente.");
         } catch (SQLException e) {
-            throw new RuntimeException("[ConexionDB] No se pudo conectar a MySQL: " + e.getMessage(), e);
+            throw new RuntimeException("[ConexionDB] No se pudo conectar a PostgreSQL: " + e.getMessage(), e);
         }
     }
 

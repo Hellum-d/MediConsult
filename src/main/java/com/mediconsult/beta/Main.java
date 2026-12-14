@@ -47,7 +47,7 @@ public class Main {
         System.out.println();
         ConsoleUtil.imprimirEncabezado("MEDICONSULT BETA  v0.2  (modo consola)");
         System.out.println("  Sistema de Gestión Hospitalaria");
-        System.out.println("  Persistencia: MySQL  |  IA: OpenAI GPT-4.1");
+        System.out.println("  Persistencia: PostgreSQL  |  IA: OpenAI GPT-4.1");
         ConsoleUtil.imprimirSeparador();
 
         // ── 4. Bucle de sesión ───────────────────────────────────────────

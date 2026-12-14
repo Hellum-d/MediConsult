@@ -22,55 +22,13 @@ public class AutodiagnosticoDAOImpl implements IAutodiagnosticoDAO {
 
     public AutodiagnosticoDAOImpl() {
         this.conn = ConexionDB.getInstance().getConexion();
-        crearTablaIfNotExists();
-        migrarColumnaImagenPath();
-    }
-
-    // ── Migración automática ───────────────────────────────────────────────
-
-    private void crearTablaIfNotExists() {
-        String sql =
-            "CREATE TABLE IF NOT EXISTS autodiagnostico (" +
-            "  id             INT AUTO_INCREMENT PRIMARY KEY," +
-            "  paciente_id    INT NOT NULL," +
-            "  sintomas       TEXT NOT NULL," +
-            "  resultado_ia   TEXT," +
-            "  fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
-            "  FOREIGN KEY (paciente_id) REFERENCES paciente(id)" +
-            "    ON DELETE CASCADE ON UPDATE CASCADE" +
-            ")";
-        try {
-            conn.createStatement().execute(sql);
-            System.out.println("[AutodiagnosticoDAO] Tabla 'autodiagnostico' verificada.");
-        } catch (SQLException e) {
-            System.err.println("[AutodiagnosticoDAO] Error en migración: " + e.getMessage());
-        }
-    }
-
-    private void migrarColumnaImagenPath() {
-        try {
-            PreparedStatement check = conn.prepareStatement(
-                "SELECT COUNT(*) FROM information_schema.columns " +
-                "WHERE table_schema = DATABASE() AND table_name = 'autodiagnostico' AND column_name = 'imagen_path'"
-            );
-            ResultSet rs = check.executeQuery();
-            rs.next();
-            if (rs.getInt(1) == 0) {
-                conn.createStatement().execute(
-                    "ALTER TABLE autodiagnostico ADD COLUMN imagen_path VARCHAR(500) NULL"
-                );
-                System.out.println("[AutodiagnosticoDAO] Columna 'imagen_path' creada.");
-            }
-        } catch (SQLException e) {
-            System.err.println("[AutodiagnosticoDAO] Error migrando imagen_path: " + e.getMessage());
-        }
     }
 
     // ── Implementación ─────────────────────────────────────────────────────
 
     @Override
     public void guardar(Autodiagnostico a) {
-        String sql = "INSERT INTO autodiagnostico (paciente_id, sintomas, resultado_ia, imagen_path) VALUES (?,?,?,?)";
+        String sql = "INSERT INTO clinica.autodiagnostico (paciente_id, sintomas, resultado_ia, imagen_path) VALUES (?,?,?,?)";
         try {
             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setInt(1, a.getPacienteId());
@@ -90,7 +48,7 @@ public class AutodiagnosticoDAOImpl implements IAutodiagnosticoDAO {
 
     @Override
     public void actualizarResultado(int id, String resultadoIa) {
-        String sql = "UPDATE autodiagnostico SET resultado_ia=? WHERE id=?";
+        String sql = "UPDATE clinica.autodiagnostico SET resultado_ia=? WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setString(1, resultadoIa);
@@ -104,7 +62,7 @@ public class AutodiagnosticoDAOImpl implements IAutodiagnosticoDAO {
     @Override
     public List<Autodiagnostico> listarPorPaciente(int pacienteId) {
         String sql = "SELECT id, paciente_id, sintomas, resultado_ia, fecha_registro, imagen_path " +
-                     "FROM autodiagnostico WHERE paciente_id=? " +
+                     "FROM clinica.autodiagnostico WHERE paciente_id=? " +
                      "ORDER BY fecha_registro DESC";
         List<Autodiagnostico> lista = new ArrayList<>();
         try {
@@ -121,7 +79,7 @@ public class AutodiagnosticoDAOImpl implements IAutodiagnosticoDAO {
     @Override
     public Optional<Autodiagnostico> buscarPorId(int id) {
         String sql = "SELECT id, paciente_id, sintomas, resultado_ia, fecha_registro, imagen_path " +
-                     "FROM autodiagnostico WHERE id=?";
+                     "FROM clinica.autodiagnostico WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, id);

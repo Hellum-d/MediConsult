@@ -58,15 +58,31 @@ public class MedicoService {
      */
     public Medico registrarMedico(String nombre, String apellido, String especialidad,
                                    String telefono, String correo) {
+        return registrarMedico(nombre, apellido, especialidad, null, null, telefono, correo);
+    }
+
+    /**
+     * Registra un médico con los datos que exige la base del proyecto
+     * (documento y registro médico, ambos únicos).
+     */
+    public Medico registrarMedico(String nombre, String apellido, String especialidad,
+                                   String documento, String registroMedico,
+                                   String telefono, String correo) {
         validar(nombre != null && !nombre.trim().isEmpty(), "El nombre no puede estar vacío.");
         validar(apellido != null && !apellido.trim().isEmpty(), "El apellido no puede estar vacío.");
         validar(especialidad != null && !especialidad.trim().isEmpty(), "La especialidad no puede estar vacía.");
+        validar(documento != null && documento.trim().matches("\\d{5,15}"),
+                "El documento es obligatorio: solo dígitos, entre 5 y 15.");
+        validar(registroMedico != null && !registroMedico.trim().isEmpty() && registroMedico.trim().length() <= 15,
+                "El registro médico es obligatorio (máximo 15 caracteres).");
 
         Medico medico = new Medico(0, nombre.trim(), apellido.trim(),
                 telefono != null ? telefono.trim() : "",
                 "",
                 correo != null ? correo.trim() : "",
                 especialidad.trim(), true, Medico.ESTADO_DISPONIBLE);
+        medico.setDocumento(documento.trim());
+        medico.setRegistroMedico(registroMedico.trim());
         medicoDAO.guardar(medico);
         return medico;
     }

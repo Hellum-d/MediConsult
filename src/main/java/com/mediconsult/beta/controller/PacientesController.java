@@ -655,6 +655,50 @@ public class PacientesController {
         });
         edadBox.getChildren().addAll(edadLabelRow, edadField);
 
+        // ── Documento y sexo (los exige la base del proyecto) ────────────
+        HBox documentoSexoRow = new HBox(16);
+
+        VBox documentoBox = new VBox(6);
+        HBox.setHgrow(documentoBox, Priority.ALWAYS);
+        HBox docLabelRow = new HBox(2);
+        Label lblDoc = new Label("Documento");
+        lblDoc.getStyleClass().add("form-label");
+        Label docStar = new Label("*");
+        docStar.getStyleClass().add("required-star");
+        docLabelRow.getChildren().addAll(lblDoc, docStar);
+        TextField documentoField = new TextField();
+        documentoField.setPromptText("Ej: 1065123456");
+        documentoField.getStyleClass().add("form-field");
+        documentoField.setMaxWidth(Double.MAX_VALUE);
+        documentoField.textProperty().addListener((obs, oldVal, newVal) -> {
+            String solo = newVal.replaceAll("[^0-9]", "");
+            if (solo.length() > 15) solo = solo.substring(0, 15);
+            if (!newVal.equals(solo)) documentoField.setText(solo);
+        });
+        documentoBox.getChildren().addAll(docLabelRow, documentoField);
+
+        VBox sexoBox = new VBox(6);
+        HBox.setHgrow(sexoBox, Priority.ALWAYS);
+        HBox sexoLabelRow = new HBox(2);
+        Label lblSexo = new Label("Sexo");
+        lblSexo.getStyleClass().add("form-label");
+        Label sexoStar = new Label("*");
+        sexoStar.getStyleClass().add("required-star");
+        sexoLabelRow.getChildren().addAll(lblSexo, sexoStar);
+        ComboBox<String> sexoCombo = new ComboBox<>();
+        sexoCombo.getItems().addAll("F", "M");
+        sexoCombo.setPromptText("Seleccionar...");
+        sexoCombo.setMaxWidth(Double.MAX_VALUE);
+        sexoCombo.setStyle(
+            "-fx-background-color:#f8f9ff; -fx-background-radius:10;" +
+            "-fx-border-color:rgba(195,198,207,0.6); -fx-border-radius:10;" +
+            "-fx-border-width:1.5; -fx-font-size:13px; -fx-text-fill:#0b1c30;" +
+            "-fx-padding:8 12; -fx-cursor:hand;"
+        );
+        sexoBox.getChildren().addAll(sexoLabelRow, sexoCombo);
+
+        documentoSexoRow.getChildren().addAll(documentoBox, sexoBox);
+
         Region div1 = new Region();
         div1.getStyleClass().add("form-divider");
 
@@ -781,7 +825,7 @@ public class PacientesController {
         errorLabel.setMaxWidth(Double.MAX_VALUE);
 
         formBody.getChildren().addAll(
-            sec1, nombreApellidoRow, edadBox,
+            sec1, nombreApellidoRow, documentoSexoRow, edadBox,
             div1,
             sec2, contactRow,
             div2,
@@ -821,6 +865,8 @@ public class PacientesController {
             String nombre   = nombreField.getText().trim();
             String apellido = apellidoField.getText().trim();
             String edadStr  = edadField.getText().trim();
+            String documento = documentoField.getText().trim();
+            String sexo     = sexoCombo.getValue();
             String telefono = telField.getText().trim();
             String correo   = correoField.getText().trim();
             String sangre   = sangreCombo.getValue() != null ? sangreCombo.getValue().trim() : "";
@@ -838,6 +884,13 @@ public class PacientesController {
 
             if (nombre.isEmpty())   { nombreField.getStyleClass().add("form-field-error");   valido = false; }
             if (apellido.isEmpty()) { apellidoField.getStyleClass().add("form-field-error"); valido = false; }
+            documentoField.getStyleClass().remove("form-field-error");
+            if (documento.length() < 5) {
+                documentoField.getStyleClass().add("form-field-error");
+                if (!documento.isEmpty()) msg.append("El documento debe tener entre 5 y 15 dígitos. ");
+                valido = false;
+            }
+            if (sexo == null) { valido = false; }
 
             int edad = 0;
             if (edadStr.isEmpty()) {
@@ -874,8 +927,8 @@ public class PacientesController {
             }
 
             try {
-                String nombreCompleto = nombre + " " + apellido;
-                pacienteService.registrarPaciente(nombreCompleto, edad, telefono, sangre, alergias);
+                pacienteService.registrarPaciente(nombre, apellido, edad, documento, sexo,
+                        telefono, correo, "", sangre, alergias);
                 modalStage.close();
                 cargarDatos();
             } catch (IllegalArgumentException e) {

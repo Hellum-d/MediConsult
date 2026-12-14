@@ -15,37 +15,11 @@ public class OrdenMedicaDAOImpl implements IOrdenMedicaDAO {
 
     public OrdenMedicaDAOImpl() {
         this.conn = ConexionDB.getInstance().getConexion();
-        crearTablaIfNotExists();
-    }
-
-    private void crearTablaIfNotExists() {
-        String sql =
-            "CREATE TABLE IF NOT EXISTS orden_medica (" +
-            "  id                  INT AUTO_INCREMENT PRIMARY KEY," +
-            "  cita_id             INT NOT NULL," +
-            "  paciente_id         INT NOT NULL," +
-            "  medico_id           INT NOT NULL," +
-            "  historia_clinica_id INT," +
-            "  tipo                VARCHAR(30)  NOT NULL," +
-            "  descripcion         TEXT         NOT NULL," +
-            "  observaciones       TEXT," +
-            "  estado              VARCHAR(20)  NOT NULL DEFAULT 'ACTIVA'," +
-            "  fecha_registro      TIMESTAMP    DEFAULT CURRENT_TIMESTAMP," +
-            "  FOREIGN KEY (cita_id)     REFERENCES cita(id)     ON DELETE CASCADE," +
-            "  FOREIGN KEY (paciente_id) REFERENCES paciente(id) ON DELETE CASCADE," +
-            "  FOREIGN KEY (medico_id)   REFERENCES medico(id)   ON DELETE CASCADE" +
-            ")";
-        try {
-            conn.createStatement().execute(sql);
-            System.out.println("[OrdenMedicaDAO] Tabla 'orden_medica' verificada.");
-        } catch (SQLException e) {
-            System.err.println("[OrdenMedicaDAO] Error en migración: " + e.getMessage());
-        }
     }
 
     @Override
     public void guardar(OrdenMedica orden) {
-        String sql = "INSERT INTO orden_medica " +
+        String sql = "INSERT INTO clinica.orden_medica " +
                      "(cita_id, paciente_id, medico_id, historia_clinica_id, " +
                      " tipo, descripcion, observaciones, estado) " +
                      "VALUES (?,?,?,?,?,?,?,?)";
@@ -102,7 +76,7 @@ public class OrdenMedicaDAOImpl implements IOrdenMedicaDAO {
 
     @Override
     public void eliminar(int id) {
-        String sql = "DELETE FROM orden_medica WHERE id=?";
+        String sql = "DELETE FROM clinica.orden_medica WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, id);
@@ -114,7 +88,7 @@ public class OrdenMedicaDAOImpl implements IOrdenMedicaDAO {
 
     private static final String BASE_SELECT =
         "SELECT id, cita_id, paciente_id, medico_id, historia_clinica_id, " +
-        "tipo, descripcion, observaciones, estado, fecha_registro FROM orden_medica";
+        "tipo, descripcion, observaciones, estado, fecha_registro FROM clinica.orden_medica";
 
     private OrdenMedica mapear(ResultSet rs) throws SQLException {
         OrdenMedica o = new OrdenMedica();

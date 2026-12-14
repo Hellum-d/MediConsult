@@ -17,41 +17,11 @@ public class AltaMedicaDAOImpl implements IAltaMedicaDAO {
 
     public AltaMedicaDAOImpl() {
         this.conn = ConexionDB.getInstance().getConexion();
-        crearTablaIfNotExists();
-    }
-
-    private void crearTablaIfNotExists() {
-        // FKs a remision y consulta_especializada se omiten aquí: ambas son auto-creadas y pueden
-        // no existir aún cuando este constructor se ejecuta. La integridad se garantiza en la
-        // capa de servicio y en DB.sql (instalación limpia).
-        String sql =
-            "CREATE TABLE IF NOT EXISTS alta_medica (" +
-            "  id                            INT AUTO_INCREMENT PRIMARY KEY," +
-            "  remision_id                   INT  NOT NULL," +
-            "  consulta_especializada_id     INT  NOT NULL," +
-            "  paciente_id                   INT  NOT NULL," +
-            "  medico_especialista_id        INT  NOT NULL," +
-            "  diagnostico_final             TEXT," +
-            "  tipo_alta                     VARCHAR(30) NOT NULL," +
-            "  indicaciones_paciente         TEXT," +
-            "  indicaciones_medico_remitente TEXT," +
-            "  observaciones                 TEXT," +
-            "  fecha_alta                    DATE NOT NULL," +
-            "  fecha_registro                TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
-            "  FOREIGN KEY (paciente_id)            REFERENCES paciente(id) ON DELETE CASCADE," +
-            "  FOREIGN KEY (medico_especialista_id) REFERENCES medico(id)   ON DELETE CASCADE" +
-            ")";
-        try {
-            conn.createStatement().execute(sql);
-            System.out.println("[AltaMedicaDAO] Tabla 'alta_medica' verificada.");
-        } catch (SQLException e) {
-            System.err.println("[AltaMedicaDAO] Error en migración: " + e.getMessage());
-        }
     }
 
     @Override
     public void guardar(AltaMedica a) {
-        String sql = "INSERT INTO alta_medica " +
+        String sql = "INSERT INTO clinica.alta_medica " +
                      "(remision_id, consulta_especializada_id, paciente_id, medico_especialista_id, " +
                      " diagnostico_final, tipo_alta, indicaciones_paciente, " +
                      " indicaciones_medico_remitente, observaciones, fecha_alta) " +
@@ -109,7 +79,7 @@ public class AltaMedicaDAOImpl implements IAltaMedicaDAO {
     private static final String BASE_SELECT =
         "SELECT id, remision_id, consulta_especializada_id, paciente_id, medico_especialista_id, " +
         "diagnostico_final, tipo_alta, indicaciones_paciente, indicaciones_medico_remitente, " +
-        "observaciones, fecha_alta, fecha_registro FROM alta_medica";
+        "observaciones, fecha_alta, fecha_registro FROM clinica.alta_medica";
 
     private AltaMedica mapear(ResultSet rs) throws SQLException {
         AltaMedica a = new AltaMedica();

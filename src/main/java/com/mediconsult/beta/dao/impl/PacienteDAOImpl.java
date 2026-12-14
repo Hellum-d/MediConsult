@@ -3,27 +3,22 @@ package com.mediconsult.beta.dao.impl;
 import com.mediconsult.beta.dao.interfaces.IPacienteDAO;
 import com.mediconsult.beta.model.Paciente;
 import com.mediconsult.beta.util.ConexionDB;
+import com.mediconsult.beta.util.ErrorBD;
 
 import java.sql.*;
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Implementación JDBC de {@link IPacienteDAO}.
+ * Persistencia de pacientes sobre la base del proyecto (PostgreSQL).
  *
- * <p>Usa la arquitectura de herencia de MySQL: inserta primero en {@code persona}
- * y luego en {@code paciente} con el mismo id generado.</p>
- *
- * <p><strong>MIGRACIÓN REQUERIDA:</strong> Ejecutar en MySQL antes de usar esta versión:</p>
- * <pre>
- *   ALTER TABLE paciente
- *     ADD COLUMN tipo_sangre VARCHAR(5)   DEFAULT '' AFTER historial,
- *     ADD COLUMN alergias    VARCHAR(500) DEFAULT '' AFTER tipo_sangre;
- * </pre>
- *
- * @author MediConsult Team
- * @version 0.4 — eliminación en cascada manual (cita → paciente → persona)
+ * <p>Los datos del paciente viven en {@code app.paciente}. Lo que la app guarda y el
+ * proyecto no modela (historial y alergias) va en {@code clinica.paciente_ficha}, con
+ * la misma llave. Dar de baja un paciente es poner {@code activo = FALSE}: la base del
+ * proyecto no deja borrar pacientes con citas.</p>
  */
 public class PacienteDAOImpl implements IPacienteDAO {
 
@@ -31,242 +26,252 @@ public class PacienteDAOImpl implements IPacienteDAO {
 
     public PacienteDAOImpl() {
         this.conn = ConexionDB.getInstance().getConexion();
-        migrarColumnaActivo();
     }
 
-    private void migrarColumnaActivo() {
-        try {
-            PreparedStatement check = conn.prepareStatement(
-                "SELECT COUNT(*) FROM information_schema.columns " +
-                "WHERE table_schema = DATABASE() AND table_name = 'persona' AND column_name = 'activo'"
-            );
-            ResultSet rs = check.executeQuery();
-            rs.next();
-            if (rs.getInt(1) == 0) {
-                conn.createStatement().execute(
-                    "ALTER TABLE persona ADD COLUMN activo TINYINT(1) NOT NULL DEFAULT 1"
-                );
-                System.out.println("[PacienteDAO] Columna 'activo' creada en persona.");
-            }
-        } catch (SQLException e) {
-            System.err.println("[PacienteDAO] Error en migración de 'activo': " + e.getMessage());
-        }
-    }
-
-    // ── CRUD ───────────────────────────────────────────────────────────────
+    // ── Escritura ──────────────────────────────────────────────────────────
 
     @Override
     public void guardar(Paciente paciente) {
-        String sqlPersona  = "INSERT INTO persona (nombre, apellido, telefono, direccion, correo) VALUES (?, ?, ?, ?, ?)";
-        String sqlPaciente = "INSERT INTO paciente (id, edad, historial, tipo_sangre, alergias) VALUES (?, ?, ?, ?, ?)";
-
+        validarIdentificacion(paciente);
+        LocalDate nacimiento = fechaNacimiento(paciente);
+        String sql = "INSERT INTO app.paciente (tipo_documento, documento, nombres, apellidos, " +
+                     "fecha_nacimiento, sexo, tipo_sangre, telefono, correo, direccion) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id_paciente";
         try {
-            // 1. Insertar en persona y obtener el id generado
-            PreparedStatement psPersona = conn.prepareStatement(sqlPersona, Statement.RETURN_GENERATED_KEYS);
-            psPersona.setString(1, paciente.getNombre());
-            psPersona.setString(2, paciente.getApellido());
-            psPersona.setString(3, paciente.getTelefono());
-            psPersona.setString(4, paciente.getDireccion());
-            psPersona.setString(5, paciente.getCorreo());
-            psPersona.executeUpdate();
-
-            ResultSet keys = psPersona.getGeneratedKeys();
-            if (keys.next()) {
-                int idGenerado = keys.getInt(1);
-                paciente.setId(idGenerado);
-
-                // 2. Insertar en paciente con el mismo id
-                PreparedStatement psPaciente = conn.prepareStatement(sqlPaciente);
-                psPaciente.setInt(1, idGenerado);
-                psPaciente.setInt(2, paciente.getEdad());
-                psPaciente.setString(3, paciente.getHistorial());
-                psPaciente.setString(4, nvl(paciente.getTipoSangre()));
-                psPaciente.setString(5, nvl(paciente.getAlergias()));
-                psPaciente.executeUpdate();
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, tipoDocumento(paciente, nacimiento));
+                ps.setString(2, paciente.getDocumento().trim());
+                ps.setString(3, paciente.getNombre().trim());
+                ps.setString(4, nvl(paciente.getApellido()).trim());
+                ps.setDate(5, Date.valueOf(nacimiento));
+                ps.setString(6, paciente.getSexo().trim().toUpperCase());
+                ps.setString(7, vacioANull(paciente.getTipoSangre()));
+                ps.setString(8, vacioANull(paciente.getTelefono()));
+                ps.setString(9, vacioANull(paciente.getCorreo()));
+                ps.setString(10, vacioANull(paciente.getDireccion()));
+                try (ResultSet rs = ps.executeQuery()) {
+                    rs.next();
+                    paciente.setId(rs.getInt(1));
+                }
             }
-
+            guardarFicha(paciente.getId(), paciente.getHistorial(), paciente.getAlergias());
+            conn.commit();
+            paciente.setFechaNacimiento(nacimiento);
         } catch (SQLException e) {
-            throw new RuntimeException("Error al guardar paciente: " + e.getMessage(), e);
+            deshacer();
+            throw ErrorBD.traducir("guardar paciente", e);
+        } finally {
+            autoCommit();
         }
     }
 
     @Override
     public void actualizar(Paciente paciente) {
-        String sqlPersona  = "UPDATE persona SET nombre=?, apellido=?, telefono=?, direccion=?, correo=? WHERE id=?";
-        String sqlPaciente = "UPDATE paciente SET edad=?, historial=?, tipo_sangre=?, alergias=? WHERE id=?";
-
-        try {
-            PreparedStatement psPersona = conn.prepareStatement(sqlPersona);
-            psPersona.setString(1, paciente.getNombre());
-            psPersona.setString(2, paciente.getApellido());
-            psPersona.setString(3, paciente.getTelefono());
-            psPersona.setString(4, paciente.getDireccion());
-            psPersona.setString(5, paciente.getCorreo());
-            psPersona.setInt(6, paciente.getId());
-            psPersona.executeUpdate();
-
-            PreparedStatement psPaciente = conn.prepareStatement(sqlPaciente);
-            psPaciente.setInt(1, paciente.getEdad());
-            psPaciente.setString(2, paciente.getHistorial());
-            psPaciente.setString(3, nvl(paciente.getTipoSangre()));
-            psPaciente.setString(4, nvl(paciente.getAlergias()));
-            psPaciente.setInt(5, paciente.getId());
-            psPaciente.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Error al actualizar paciente: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
-    public void eliminar(int id) {
+        LocalDate nacimiento = fechaNacimiento(paciente);
+        String sql = "UPDATE app.paciente SET nombres=?, apellidos=?, telefono=?, direccion=?, correo=?, " +
+                     "tipo_sangre=?, fecha_nacimiento=?, " +
+                     "documento=COALESCE(?, documento), sexo=COALESCE(?, sexo) " +
+                     "WHERE id_paciente=?";
         try {
             conn.setAutoCommit(false);
-
-            // Inactivar usuario asociado (no puede iniciar sesión)
-            PreparedStatement psUsuario = conn.prepareStatement(
-                "UPDATE usuario SET activo = 0 WHERE paciente_id = ?"
-            );
-            psUsuario.setInt(1, id);
-            psUsuario.executeUpdate();
-
-            // Soft delete: el registro permanece en BD pero invisible para usuarios normales
-            PreparedStatement psPersona = conn.prepareStatement(
-                "UPDATE persona SET activo = 0 WHERE id = ?"
-            );
-            psPersona.setInt(1, id);
-            psPersona.executeUpdate();
-
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, paciente.getNombre().trim());
+                ps.setString(2, nvl(paciente.getApellido()).trim());
+                ps.setString(3, vacioANull(paciente.getTelefono()));
+                ps.setString(4, vacioANull(paciente.getDireccion()));
+                ps.setString(5, vacioANull(paciente.getCorreo()));
+                ps.setString(6, vacioANull(paciente.getTipoSangre()));
+                ps.setDate(7, Date.valueOf(nacimiento));
+                ps.setString(8, vacioANull(paciente.getDocumento()));
+                ps.setString(9, vacioANull(paciente.getSexo()));
+                ps.setInt(10, paciente.getId());
+                ps.executeUpdate();
+            }
+            guardarFicha(paciente.getId(), paciente.getHistorial(), paciente.getAlergias());
             conn.commit();
-
+            paciente.setFechaNacimiento(nacimiento);
         } catch (SQLException e) {
-            try { conn.rollback(); } catch (SQLException ex) { /* ignorar */ }
-            throw new RuntimeException("Error al inactivar paciente: " + e.getMessage(), e);
+            deshacer();
+            throw ErrorBD.traducir("actualizar paciente", e);
         } finally {
-            try { conn.setAutoCommit(true); } catch (SQLException e) { /* ignorar */ }
+            autoCommit();
         }
     }
 
+    /** Baja lógica: el paciente y su usuario quedan inactivos; sus citas se conservan. */
     @Override
-    public List<Paciente> listarInactivos() {
-        String sql = BASE_SELECT + " WHERE pe.activo = 0 ORDER BY pe.apellido, pe.nombre";
-        List<Paciente> lista = new ArrayList<>();
-        try {
-            ResultSet rs = conn.createStatement().executeQuery(sql);
-            while (rs.next()) lista.add(mapear(rs));
-        } catch (SQLException e) {
-            throw new RuntimeException("Error al listar pacientes inactivos: " + e.getMessage(), e);
-        }
-        return lista;
+    public void eliminar(int id) {
+        cambiarActivo(id, false, "inactivar paciente");
     }
 
     @Override
     public void reactivar(int id) {
-        try {
-            conn.setAutoCommit(false);
-
-            PreparedStatement psPersona = conn.prepareStatement(
-                "UPDATE persona SET activo = 1 WHERE id = ?"
-            );
-            psPersona.setInt(1, id);
-            psPersona.executeUpdate();
-
-            PreparedStatement psUsuario = conn.prepareStatement(
-                "UPDATE usuario SET activo = 1 WHERE paciente_id = ?"
-            );
-            psUsuario.setInt(1, id);
-            psUsuario.executeUpdate();
-
-            conn.commit();
-
-        } catch (SQLException e) {
-            try { conn.rollback(); } catch (SQLException ex) { /* ignorar */ }
-            throw new RuntimeException("Error al reactivar paciente: " + e.getMessage(), e);
-        } finally {
-            try { conn.setAutoCommit(true); } catch (SQLException e) { /* ignorar */ }
-        }
-    }
-
-    @Override
-    public Optional<Paciente> buscarPorId(int id) {
-        String sql = BASE_SELECT + " WHERE pe.id = ?";
-        try {
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setInt(1, id);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) return Optional.of(mapear(rs));
-        } catch (SQLException e) {
-            throw new RuntimeException("Error al buscar paciente por id: " + e.getMessage(), e);
-        }
-        return Optional.empty();
-    }
-
-    @Override
-    public List<Paciente> listarTodos() {
-        String sql = BASE_SELECT + " WHERE pe.activo = 1 ORDER BY pe.apellido, pe.nombre";
-        List<Paciente> lista = new ArrayList<>();
-        try {
-            Statement st = conn.createStatement();
-            ResultSet rs = st.executeQuery(sql);
-            while (rs.next()) lista.add(mapear(rs));
-        } catch (SQLException e) {
-            throw new RuntimeException("Error al listar pacientes: " + e.getMessage(), e);
-        }
-        return lista;
-    }
-
-    @Override
-    public List<Paciente> buscarPorNombre(String nombre) {
-        String sql = BASE_SELECT + " WHERE pe.activo = 1 AND LOWER(CONCAT(pe.nombre, ' ', pe.apellido)) LIKE LOWER(?)";
-        List<Paciente> lista = new ArrayList<>();
-        try {
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setString(1, "%" + nombre + "%");
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) lista.add(mapear(rs));
-        } catch (SQLException e) {
-            throw new RuntimeException("Error al buscar paciente por nombre: " + e.getMessage(), e);
-        }
-        return lista;
+        cambiarActivo(id, true, "reactivar paciente");
     }
 
     @Override
     public void actualizarHistorial(int id, String historial) {
-        String sql = "UPDATE paciente SET historial=? WHERE id=?";
-        try {
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setString(1, historial);
-            ps.setInt(2, id);
+        String sql = "INSERT INTO clinica.paciente_ficha (paciente_id, historial) VALUES (?, ?) " +
+                     "ON CONFLICT (paciente_id) DO UPDATE SET historial = EXCLUDED.historial";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.setString(2, nvl(historial));
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error al actualizar historial: " + e.getMessage(), e);
+            throw ErrorBD.traducir("actualizar historial", e);
         }
     }
 
-    // ── Helper de mapeo ────────────────────────────────────────────────────
+    // ── Lectura ────────────────────────────────────────────────────────────
 
+    @Override
+    public Optional<Paciente> buscarPorId(int id) {
+        List<Paciente> lista = consultar(BASE_SELECT + " WHERE p.id_paciente = ?", id);
+        return lista.isEmpty() ? Optional.empty() : Optional.of(lista.get(0));
+    }
+
+    @Override
+    public List<Paciente> listarTodos() {
+        return consultar(BASE_SELECT + " WHERE p.activo ORDER BY p.apellidos, p.nombres");
+    }
+
+    @Override
+    public List<Paciente> listarInactivos() {
+        return consultar(BASE_SELECT + " WHERE NOT p.activo ORDER BY p.apellidos, p.nombres");
+    }
+
+    @Override
+    public List<Paciente> buscarPorNombre(String nombre) {
+        return consultar(BASE_SELECT +
+                " WHERE p.activo AND (p.nombres || ' ' || p.apellidos) ILIKE ? " +
+                "ORDER BY p.apellidos, p.nombres", "%" + nombre + "%");
+    }
+
+    // ── Auxiliares ─────────────────────────────────────────────────────────
+
+    /** Une app.paciente con la ficha de la app; la edad se calcula de la fecha de nacimiento. */
     private static final String BASE_SELECT =
-        "SELECT pe.id, pe.nombre, pe.apellido, pe.telefono, pe.direccion, pe.correo, " +
-        "pa.edad, pa.historial, pa.tipo_sangre, pa.alergias " +
-        "FROM persona pe JOIN paciente pa ON pe.id = pa.id";
+        "SELECT p.id_paciente, p.nombres, p.apellidos, p.telefono, p.direccion, p.correo, " +
+        "       date_part('year', age(p.fecha_nacimiento))::int AS edad, " +
+        "       COALESCE(f.historial, '') AS historial, COALESCE(p.tipo_sangre, '') AS tipo_sangre, " +
+        "       COALESCE(f.alergias, '') AS alergias, " +
+        "       p.tipo_documento, p.documento, p.sexo, p.fecha_nacimiento " +
+        "FROM app.paciente p " +
+        "LEFT JOIN clinica.paciente_ficha f ON f.paciente_id = p.id_paciente";
+
+    private List<Paciente> consultar(String sql, Object... params) {
+        List<Paciente> lista = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) ps.setObject(i + 1, params[i]);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) lista.add(mapear(rs));
+            }
+        } catch (SQLException e) {
+            throw ErrorBD.traducir("consultar pacientes", e);
+        }
+        return lista;
+    }
 
     private Paciente mapear(ResultSet rs) throws SQLException {
-        return new Paciente(
-                rs.getInt("id"),
-                rs.getString("nombre"),
-                rs.getString("apellido"),
-                rs.getString("telefono"),
-                rs.getString("direccion"),
-                rs.getString("correo"),
+        Paciente p = new Paciente(
+                rs.getInt("id_paciente"),
+                rs.getString("nombres"),
+                rs.getString("apellidos"),
+                nvl(rs.getString("telefono")),
+                nvl(rs.getString("direccion")),
+                nvl(rs.getString("correo")),
                 rs.getInt("edad"),
                 rs.getString("historial"),
                 rs.getString("tipo_sangre"),
-                rs.getString("alergias")
-        );
+                rs.getString("alergias"));
+        p.setTipoDocumento(rs.getString("tipo_documento"));
+        p.setDocumento(rs.getString("documento"));
+        p.setSexo(rs.getString("sexo"));
+        Date nac = rs.getDate("fecha_nacimiento");
+        if (nac != null) p.setFechaNacimiento(nac.toLocalDate());
+        return p;
     }
 
-    /** Convierte null a cadena vacía para evitar NPE en PreparedStatement. */
+    private void guardarFicha(int id, String historial, String alergias) throws SQLException {
+        String sql = "INSERT INTO clinica.paciente_ficha (paciente_id, historial, alergias) VALUES (?, ?, ?) " +
+                     "ON CONFLICT (paciente_id) DO UPDATE SET historial = EXCLUDED.historial, alergias = EXCLUDED.alergias";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.setString(2, nvl(historial));
+            ps.setString(3, nvl(alergias));
+            ps.executeUpdate();
+        }
+    }
+
+    private void cambiarActivo(int id, boolean activo, String accion) {
+        try {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE clinica.usuario SET activo = ? WHERE paciente_id = ?")) {
+                ps.setBoolean(1, activo);
+                ps.setInt(2, id);
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE app.paciente SET activo = ? WHERE id_paciente = ?")) {
+                ps.setBoolean(1, activo);
+                ps.setInt(2, id);
+                ps.executeUpdate();
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            deshacer();
+            throw ErrorBD.traducir(accion, e);
+        } finally {
+            autoCommit();
+        }
+    }
+
+    /** La base exige documento y sexo; se valida aquí para dar un mensaje claro. */
+    private static void validarIdentificacion(Paciente p) {
+        if (p.getDocumento() == null || p.getDocumento().isBlank()) {
+            throw new IllegalArgumentException("El número de documento es obligatorio.");
+        }
+        if (p.getSexo() == null || !(p.getSexo().trim().equalsIgnoreCase("F")
+                                     || p.getSexo().trim().equalsIgnoreCase("M"))) {
+            throw new IllegalArgumentException("El sexo es obligatorio (F o M).");
+        }
+    }
+
+    /**
+     * Fecha de nacimiento a guardar: la del modelo si coincide con la edad que tiene;
+     * si no hay o la edad se cambió en el formulario, se calcula hoy menos la edad.
+     */
+    private static LocalDate fechaNacimiento(Paciente p) {
+        LocalDate fn = p.getFechaNacimiento();
+        if (fn != null && Period.between(fn, LocalDate.now()).getYears() == p.getEdad()) {
+            return fn;
+        }
+        return LocalDate.now().minusYears(Math.max(p.getEdad(), 0));
+    }
+
+    /** Si no viene tipo de documento: TI para menores de 18 años, CC para adultos. */
+    private static String tipoDocumento(Paciente p, LocalDate nacimiento) {
+        if (p.getTipoDocumento() != null && !p.getTipoDocumento().isBlank()) {
+            return p.getTipoDocumento().trim().toUpperCase();
+        }
+        return Period.between(nacimiento, LocalDate.now()).getYears() < 18 ? "TI" : "CC";
+    }
+
+    private void deshacer() {
+        try { conn.rollback(); } catch (SQLException ignorado) { /* sin transacción abierta */ }
+    }
+
+    private void autoCommit() {
+        try { conn.setAutoCommit(true); } catch (SQLException ignorado) { /* conexión cerrada */ }
+    }
+
     private static String nvl(String s) {
         return s != null ? s : "";
+    }
+
+    private static String vacioANull(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
     }
 }

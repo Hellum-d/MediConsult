@@ -17,7 +17,7 @@ public class TestConexion {
             Connection con = ConexionDB.getInstance().getConexion();
 
             System.out.println(
-                    "Conexion exitosa a MySQL"
+                    "Conexion exitosa a PostgreSQL"
             );
 
         } catch (Exception e) {

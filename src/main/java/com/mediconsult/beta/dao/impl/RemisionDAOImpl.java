@@ -16,57 +16,11 @@ public class RemisionDAOImpl implements IRemisionDAO {
 
     public RemisionDAOImpl() {
         this.conn = ConexionDB.getInstance().getConexion();
-        crearTablaIfNotExists();
-        migrarColumnaEspecialista();
-    }
-
-    private void crearTablaIfNotExists() {
-        String sql =
-            "CREATE TABLE IF NOT EXISTS remision (" +
-            "  id                    INT AUTO_INCREMENT PRIMARY KEY," +
-            "  cita_id               INT          NOT NULL," +
-            "  paciente_id           INT          NOT NULL," +
-            "  medico_remitente_id   INT          NOT NULL," +
-            "  medico_especialista_id INT          NULL," +
-            "  especialidad_destino  VARCHAR(100) NOT NULL," +
-            "  motivo_remision       TEXT         NOT NULL," +
-            "  observaciones         TEXT," +
-            "  estado                VARCHAR(30)  NOT NULL DEFAULT 'PENDIENTE'," +
-            "  fecha_registro        TIMESTAMP    DEFAULT CURRENT_TIMESTAMP," +
-            "  FOREIGN KEY (cita_id)             REFERENCES cita(id)     ON DELETE CASCADE," +
-            "  FOREIGN KEY (paciente_id)         REFERENCES paciente(id) ON DELETE CASCADE," +
-            "  FOREIGN KEY (medico_remitente_id) REFERENCES medico(id)   ON DELETE CASCADE" +
-            ")";
-        try {
-            conn.createStatement().execute(sql);
-            System.out.println("[RemisionDAO] Tabla 'remision' verificada.");
-        } catch (SQLException e) {
-            System.err.println("[RemisionDAO] Error creando tabla: " + e.getMessage());
-        }
-    }
-
-    private void migrarColumnaEspecialista() {
-        String check =
-            "SELECT COUNT(*) FROM information_schema.columns " +
-            "WHERE table_schema = DATABASE() " +
-            "  AND table_name   = 'remision' " +
-            "  AND column_name  = 'medico_especialista_id'";
-        try {
-            ResultSet rs = conn.prepareStatement(check).executeQuery();
-            rs.next();
-            if (rs.getInt(1) == 0) {
-                conn.createStatement().execute(
-                    "ALTER TABLE remision ADD COLUMN medico_especialista_id INT NULL");
-                System.out.println("[RemisionDAO] Columna 'medico_especialista_id' añadida.");
-            }
-        } catch (SQLException e) {
-            System.err.println("[RemisionDAO] Error en migración especialista: " + e.getMessage());
-        }
     }
 
     @Override
     public void guardar(Remision r) {
-        String sql = "INSERT INTO remision " +
+        String sql = "INSERT INTO clinica.remision " +
                      "(cita_id, paciente_id, medico_remitente_id, medico_especialista_id, " +
                      " especialidad_destino, motivo_remision, observaciones, estado) " +
                      "VALUES (?,?,?,?,?,?,?,?)";
@@ -107,7 +61,7 @@ public class RemisionDAOImpl implements IRemisionDAO {
 
     @Override
     public void actualizar(Remision r) {
-        String sql = "UPDATE remision SET especialidad_destino=?, motivo_remision=?, " +
+        String sql = "UPDATE clinica.remision SET especialidad_destino=?, motivo_remision=?, " +
                      "observaciones=?, estado=?, medico_especialista_id=? WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
@@ -181,7 +135,7 @@ public class RemisionDAOImpl implements IRemisionDAO {
 
     @Override
     public void eliminar(int id) {
-        String sql = "DELETE FROM remision WHERE id=?";
+        String sql = "DELETE FROM clinica.remision WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, id);
@@ -206,7 +160,7 @@ public class RemisionDAOImpl implements IRemisionDAO {
 
     private static final String BASE_SELECT =
         "SELECT id, cita_id, paciente_id, medico_remitente_id, medico_especialista_id, " +
-        "especialidad_destino, motivo_remision, observaciones, estado, fecha_registro FROM remision";
+        "especialidad_destino, motivo_remision, observaciones, estado, fecha_registro FROM clinica.remision";
 
     private Remision mapear(ResultSet rs) throws SQLException {
         Remision r = new Remision();

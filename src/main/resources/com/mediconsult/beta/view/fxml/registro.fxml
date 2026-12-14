@@ -114,6 +114,28 @@
                 </HBox>
                 <Region prefHeight="10"/>
 
+                <!-- Documento | Sexo (los exige la base del proyecto) -->
+                <HBox spacing="12">
+                    <VBox spacing="6" HBox.hgrow="ALWAYS">
+                        <HBox spacing="2">
+                            <Label text="Documento" styleClass="form-label"/>
+                            <Label text="*" styleClass="required-star"/>
+                        </HBox>
+                        <TextField fx:id="documentoField" promptText="1065123456"
+                                   styleClass="form-field" maxWidth="1.7976931348623157E308"/>
+                    </VBox>
+                    <VBox spacing="6" HBox.hgrow="ALWAYS">
+                        <HBox spacing="2">
+                            <Label text="Sexo" styleClass="form-label"/>
+                            <Label text="*" styleClass="required-star"/>
+                        </HBox>
+                        <ComboBox fx:id="sexoCombo" promptText="Seleccionar..."
+                                  styleClass="combo-box-clinex"
+                                  maxWidth="1.7976931348623157E308"/>
+                    </VBox>
+                </HBox>
+                <Region prefHeight="10"/>
+
                 <!-- Edad | Teléfono -->
                 <HBox spacing="12">
                     <VBox spacing="6" HBox.hgrow="ALWAYS">

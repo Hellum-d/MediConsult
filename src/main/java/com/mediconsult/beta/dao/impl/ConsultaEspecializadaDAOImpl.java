@@ -16,40 +16,11 @@ public class ConsultaEspecializadaDAOImpl implements IConsultaEspecializadaDAO {
 
     public ConsultaEspecializadaDAOImpl() {
         this.conn = ConexionDB.getInstance().getConexion();
-        crearTablaIfNotExists();
-    }
-
-    private void crearTablaIfNotExists() {
-        // FK a remision se omite aquí: remision es también auto-creada y puede no existir aún.
-        // La integridad se garantiza en la capa de servicio y en DB.sql (instalación limpia).
-        String sql =
-            "CREATE TABLE IF NOT EXISTS consulta_especializada (" +
-            "  id                     INT AUTO_INCREMENT PRIMARY KEY," +
-            "  remision_id            INT  NOT NULL," +
-            "  paciente_id            INT  NOT NULL," +
-            "  medico_especialista_id INT  NOT NULL," +
-            "  motivo_consulta        TEXT," +
-            "  hallazgos              TEXT," +
-            "  diagnostico            TEXT," +
-            "  tratamiento            TEXT," +
-            "  evolucion              TEXT," +
-            "  observaciones          TEXT," +
-            "  estado                 VARCHAR(20) NOT NULL DEFAULT 'ACTIVA'," +
-            "  fecha_registro         TIMESTAMP   DEFAULT CURRENT_TIMESTAMP," +
-            "  FOREIGN KEY (paciente_id)            REFERENCES paciente(id)  ON DELETE CASCADE," +
-            "  FOREIGN KEY (medico_especialista_id) REFERENCES medico(id)    ON DELETE CASCADE" +
-            ")";
-        try {
-            conn.createStatement().execute(sql);
-            System.out.println("[ConsultaEspDAO] Tabla 'consulta_especializada' verificada.");
-        } catch (SQLException e) {
-            System.err.println("[ConsultaEspDAO] Error en migración: " + e.getMessage());
-        }
     }
 
     @Override
     public void guardar(ConsultaEspecializada c) {
-        String sql = "INSERT INTO consulta_especializada " +
+        String sql = "INSERT INTO clinica.consulta_especializada " +
                      "(remision_id, paciente_id, medico_especialista_id, motivo_consulta, " +
                      " hallazgos, diagnostico, tratamiento, evolucion, observaciones, estado) " +
                      "VALUES (?,?,?,?,?,?,?,?,?,?)";
@@ -75,7 +46,7 @@ public class ConsultaEspecializadaDAOImpl implements IConsultaEspecializadaDAO {
 
     @Override
     public void actualizar(ConsultaEspecializada c) {
-        String sql = "UPDATE consulta_especializada SET motivo_consulta=?, hallazgos=?, " +
+        String sql = "UPDATE clinica.consulta_especializada SET motivo_consulta=?, hallazgos=?, " +
                      "diagnostico=?, tratamiento=?, evolucion=?, observaciones=?, estado=? WHERE id=?";
         try {
             PreparedStatement ps = conn.prepareStatement(sql);
@@ -125,7 +96,7 @@ public class ConsultaEspecializadaDAOImpl implements IConsultaEspecializadaDAO {
     private static final String BASE_SELECT =
         "SELECT id, remision_id, paciente_id, medico_especialista_id, motivo_consulta, " +
         "hallazgos, diagnostico, tratamiento, evolucion, observaciones, estado, fecha_registro " +
-        "FROM consulta_especializada";
+        "FROM clinica.consulta_especializada";
 
     private ConsultaEspecializada mapear(ResultSet rs) throws SQLException {
         ConsultaEspecializada c = new ConsultaEspecializada();
